@@ -17,7 +17,7 @@ function startGame() {
   }, 60);
 }
 let shF = false, warmed = false; function warm() { composer.cock.enabled = true; if (!warmed) { warmed = true; const k = buildKaiju(KAIJU.mawler); scene.add(k.root); k.root.position.set(0, -200, 0); renderer.compile(scene, camera); renderer.compile(cockScene, cockCam); scene.remove(k.root); } }
-function fpv() { const p = G.player; if (!p) return; const show = outside() || G.state === 'menu'; p.rig.n.head.visible = show; for (const m of p.rig.n.torso.children) if (m.isMesh) m.visible = show; }
+function fpv() { const p = G.player; if (!p) return; const show = outside() || G.state === 'menu'; p.rig.n.head.visible = p.rig.n.pdL.visible = p.rig.n.pdR.visible = show; p.rig.pin.visible = show; for (const m of p.rig.n.torso.children) if (m.isMesh) m.visible = show; }
 function onPlayerDead() { S.boom(null, 1.6); addTrauma(1); if (!Net.on) { G.slow = .35; G.slowT = 1.6; } voice('mech-lost'); resultT = 5.5; cockSparks(40); announce('MECH LOST', Net.on ? 'Next mech on its way' : '', 4); }
 function endGame(win) {
   G.state = 'end'; document.exitPointerLock?.(); muteLoops(); $('end').hidden = false; $('endT').textContent = win ? 'City defended' : G.cityLost ? 'City lost' : 'Mech lost'; G.cityLost = false; const best = +(localStorage_('dw_best') || 0); if (G.wave > best) localStorage_('dw_best', G.wave);

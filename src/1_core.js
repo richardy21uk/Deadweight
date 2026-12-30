@@ -43,7 +43,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(66, 1, 1, 5000);
 const cockScene = new THREE.Scene();
-const cockCam = new THREE.PerspectiveCamera(66, 1, .02, 20);
+const cockCam = new THREE.PerspectiveCamera(72, 1, .02, 20);
 cockScene.add(cockCam);
 
 const G = {                       // live game state

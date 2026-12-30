@@ -30,7 +30,7 @@ function paint(color, { metal = .35, rough = .5, panel = 2.4, wear = .5, dry = f
     float hot=smoothstep(.025,0.,abs(fbm3(vO*.5+5.)-(1.-uHurtM*.75)))*step(.25,uHurtM);pEm+=vec3(2.6,.7,.12)*hot*(.6+.4*sin(uTime*5.+vO.y));
     pEm+=vec3(1.,.85,.6)*step(.975,h21(id*1.7+9.))*step(max(abs(f.x-.5)*uPanel,abs(f.y-.5)*uPanel*2.2),.16)*lod*mix(.25,2.2,uNight);pEm+=vec3(1.,.8,.6)*uHitM*.3;float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);pEm+=c*uRimC*(.22+1.1*rim);
     float rnl=smoothstep(.55,.75,vn2(vec2(q.x*2.,q.y*.5+uTime*1.3)));pRo=mix(pRo,.16,uWet*(.45+.4*rnl));c*=1.-.25*uWet;
-    PLATEX float hh=(-line*.05-bo*.045+riv*step(.6,h)*.05)*lod+fbm3(vO*.5+3.)*DENT+vn3(vO*3.1)*.008*lod;pB=vec2(dFdx(hh),dFdy(hh));diffuseColor.rgb=c;}`.replace('PLATEX', plates ? 'float bu=smoothstep(1.02-vPl.x*.75,.98-vPl.x*.45,fbm3(vO*.75+3.)+.12*vPl.x)*step(.05,vPl.x);c=mix(c,vec3(.03,.026,.022),bu);pRo=mix(pRo,.95,bu);pMe=mix(pMe,.2,bu);float hn=fbm3(vO*.75+3.);pEm+=vec3(2.6,.62,.1)*vPl.w*smoothstep(.09,0.,abs(hn-(.98-vPl.x*.5)))*(.3+fi)+vec3(1.1,.22,.03)*vPl.w*smoothstep(.5,.75,hn)*.8;' : '').replace('DENT', dry ? '.02' : '.24').replace(/roughnessFactor0/g, 'roughness').replace(/metalnessFactor0/g, 'metalness'),
+    PLATEX float hh=(-line*.05-bo*.045+riv*step(.6,h)*.05)*lod+fbm3(vO*.5+3.)*DENT+vn3(vO*3.1)*.008*lod;pB=vec2(dFdx(hh),dFdy(hh));diffuseColor.rgb=c;}`.replace('PLATEX', plates ? 'float bu=smoothstep(1.02-vPl.x*.75,.98-vPl.x*.45,fbm3(vO*.75+3.)+.12*vPl.x)*step(.05,vPl.x);c=mix(c,vec3(.03,.026,.022),bu);pRo=mix(pRo,.95,bu);pMe=mix(pMe,.2,bu);float hn=fbm3(vO*.75+3.);pEm+=vec3(2.6,.62,.1)*vPl.w*smoothstep(.09,0.,abs(hn-(.98-vPl.x*.5)))*(.3+fi)+vec3(1.1,.22,.03)*vPl.w*smoothstep(.5,.75,hn)*.8;' : '').replace('DENT', dry ? '.02' : '.07').replace(/roughnessFactor0/g, 'roughness').replace(/metalnessFactor0/g, 'metalness'),
     rough: 'roughnessFactor=pRo;', metal: 'metalnessFactor=pMe;', emissive: 'totalEmissiveRadiance+=pEm;'
   }, u); m.u = u; return m;
 }
@@ -73,7 +73,7 @@ const CHASSIS = {
   goliath: { name: 'Goliath', role: 'Assault mech', A: 0x4c3d40, B: 0x636063, C: 0x8a1622, glow: 0xff2050, core: 0xff2050, bulk: 1.28, speed: 11.5, turn: .75, hp: 2.1, gun: 'rail', scale: 1.14, foe: 'mech' }
 };
 function plateTex() { const t = new THREE.DataTexture(new Float32Array(512 * 4), 512, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return { value: t }; }
-const partBones = (b) => ({ hd: ['head', 'neck', 'jaw'], ct: ['torso', 'hip'], la: ['uaL', 'laL'], ra: ['uaR', 'laR'], ll: ['thL', 'shL', 'ftL'], rl: ['thR', 'shR', 'ftR'], tl: ['tl0', 'tl1', 'tl2', 'tl3', 'tl4', 'tl5', 'tl6', 'tl7', 'tl8'] });
+const partBones = (b) => ({ hd: ['head', 'neck', 'jaw'], ct: ['torso', 'hip', 'drL', 'drR', 'ldL', 'ldR'], la: ['uaL', 'laL', 'pdL'], ra: ['uaR', 'laR', 'pdR', 'gun'], ll: ['thL', 'shL', 'ftL', 'toL'], rl: ['thR', 'shR', 'ftR', 'toR'], tl: ['tl0', 'tl1', 'tl2', 'tl3', 'tl4', 'tl5', 'tl6', 'tl7', 'tl8'] });
 // ---- KAIJU. Skin is one displaced hull per bone; the glow lives under it.
 const KAIJU = {
   mawler: { name: 'MAWLER', role: 'Category III · brawler', skin: [.16, .2, .21], belly: [.42, .38, .3], glow: 0x20d8ff, bulk: 1, scale: 1.02, hp: 3700, speed: 19, turn: 1.05, crest: 'blade', dmg: 1.15, atk: ['swipe', 'swipe', 'smash', 'charge', 'grab'] },
@@ -192,7 +192,7 @@ class Gait {
     const inv = 1 / sc, n = r.n, c = Math.cos(-u.yaw), s = Math.sin(-u.yaw), PY = this.py + (u.sqV || 0) * .42, lat = this.sway * (mech ? 2 : 2.2), cp = Math.cos(PY), sp_ = Math.sin(PY), roll = this.roll, hz = -this.surge; r.root.position.copy(u.pos); r.root.rotation.y = u.yaw; r.root.scale.setScalar(sc);
     n.hip.position.set(lat, (this.hy - u.pos.y) * inv, hz); n.hip.rotation.set(-w * .04, PY, roll, 'YXZ'); r.root.updateMatrixWorld(true);
     const H = V(), A_ = V(), P = V(); this.f.forEach((f, i) => { const q = 'LR'[i]; H.set(f.s * r.hipX * cp + lat, n.hip.position.y + f.s * r.hipX * roll, hz - f.s * r.hipX * sp_); if (f.gone) { A_.set(H.x + f.s * 2, H.y - r.L1 * .8, H.z + 9); orient(n['th' + q], H, A_, P.set(0, 0, -1)); return; }
-      const dx = f.p.x - u.pos.x, dz = f.p.z - u.pos.z, fy = wrap(f.yaw - u.yaw); A_.set((dx * c + dz * s) * inv, (f.p.y - u.pos.y) * inv + r.ankle + f.ay, (-dx * s + dz * c) * inv + f.az); P.set(-Math.sin(fy) * .6 - this.py * .3, 0, -1); const E = solveLimb(n['th' + q], n['sh' + q], H, A_, r.L1, r.L2, P); n['ft' + q].position.copy(E); n['ft' + q].rotation.set(f.pitch, fy, 0, 'YXZ'); });
+      const dx = f.p.x - u.pos.x, dz = f.p.z - u.pos.z, fy = wrap(f.yaw - u.yaw); A_.set((dx * c + dz * s) * inv, (f.p.y - u.pos.y) * inv + r.ankle + f.ay, (-dx * s + dz * c) * inv + f.az); P.set(-Math.sin(fy) * .6 - this.py * .3, 0, r.rev ? 1 : -1); const E = solveLimb(n['th' + q], n['sh' + q], H, A_, r.L1, r.L2, P); n['ft' + q].position.copy(E); n['ft' + q].rotation.set(f.pitch, fy, 0, 'YXZ'); });
   }
   ahead(f, fw) { const h = this.home(f.s); return (f.p.x - h.x) * fw.x + (f.p.z - h.z) * fw.z; }
 }
