@@ -1,0 +1,29 @@
+# Deadweight
+
+First-person giant mech game for the browser. Pilot a 75 metre mech through destructible cities and fight kaiju, enemy mechs or your friends.
+
+**Play:** https://richardy21uk.github.io/Deadweight/ (once GitHub Pages is on: Settings, Pages, deploy from `main`, `/ (root)`)
+
+## Online
+
+Pick Online, press Host a match, then pause (Esc) and copy the join link. Up to four pilots, first to five kills. The host's tab has to stay open and visible.
+
+Players find each other with PeerJS. The relay for networks that block direct connections is the DogDays one on metered.ca, set by `NET_RELAY` in `src/7c_net.js`.
+
+## Changing it
+
+`index.html` is built, so edit the files in `src/` and run `sh build.sh`.
+
+| File | What it holds |
+| --- | --- |
+| `0_head.html` | Page, menus and styles |
+| `1_core.js` | Settings, renderer, input |
+| `2_audio.js`, `2b_sound.js` | Synthesised sound, music, announcer |
+| `3_fx.js` | Particles, debris, beams |
+| `4_city.js`, `4b_fine.js` | Cities, collapse, fine damage, rubble |
+| `5_rigs.js` | Mech and kaiju models, walk cycle |
+| `6_units.js`, `6b_melee.js`, `6c_salvage.js` | Weapons, AI, melee, workshop |
+| `7_cockpit.js`, `7c_net.js` | Cockpit and HUD, online play |
+| `8_game.js` | Modes, waves, main loop |
+
+Announcer clips go in `voice/` as mp3 files. `announcer-lines.json` lists the lines still to record: the key is the file name, so `kaiju-down` becomes `voice/kaiju-down.mp3`. Run the build afterwards.
