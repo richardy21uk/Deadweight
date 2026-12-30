@@ -9,12 +9,13 @@ const cy = (a, b, h, s = 14) => flatN(new THREE.CylinderGeometry(a, b, h, s)), s
 function hose(pts, r) { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), 14, r, 6).toNonIndexed(); g.deleteAttribute('uv'); return g; }
 
 const PAINT_F = `varying vec3 vO,vON;uniform vec3 uA;uniform vec3 uRimC;uniform float uPanel,uWear,uHurtM,uHitM;vec3 pEm;float pRo,pMe;vec2 pB;`;
+const BUMP = '{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt_=dot(sx,r1);vec3 gd=sign(dt_)*(pB.x*r1+pB.y*r2),bn=abs(dt_)*normal-gd*.8;float bl=dot(bn,bn);if(bl>1e-14&&bl<1e12)normal=bn/sqrt(bl);}';
 function paint(color, { metal = .35, rough = .5, panel = 2.4, wear = .5, dry = false, plates = null } = {}) {
   const u = { uPanel: { value: panel }, uWear: { value: wear }, uHurtM: { value: 0 }, uHitM: { value: 0 } }; if (dry) { u.uWet = { value: 0 }; u.uSnow = { value: 0 }; }
   if (plates) u.uPl = plates; const P_ = plates ? PLATE_V : { h: '', m: '' };
-  const m = patchMat(new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough }), plates ? 'paintP' : 'paint', {
+  const m = patchMat(new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough }), plates ? 'paintP' : dry ? 'paintD' : 'paint', {
     vHead: 'varying vec3 vO,vON;' + P_.h, vMain: 'vO=position;vON=normal;' + P_.m, fHead: PAINT_F.replace('uniform vec3 uA;', '') + (plates ? 'flat varying vec4 vPl;' : ''),
-    normal: plates ? 'if(vPl.x>.12){vec3 fn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));vec3 cr=vec3(vn3(vO*1.6),vn3(vO*1.6+9.),vn3(vO*1.6+21.))-.5;normal=normalize(mix(normal,fn,min(1.,vPl.x*1.6))+cr*vPl.x*.9);}' : '',
+    normal: plates ? 'if(vPl.x>.12){vec3 fn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));vec3 cr=vec3(vn3(vO*1.6),vn3(vO*1.6+9.),vn3(vO*1.6+21.))-.5;normal=normalize(mix(normal,fn,min(1.,vPl.x*1.6))+cr*vPl.x*.9);}' + BUMP : BUMP,
     color: `{vec3 n=abs(vON);vec2 q=n.x>n.y&&n.x>n.z?vO.zy:n.y>n.z?vO.xz:vO.xy;float fw=max(fwidth(q.x),fwidth(q.y));float lod=1.-smoothstep(.06,.4,fw);pEm=vec3(0);
     vec2 g=q/uPanel;vec2 id=floor(g),f=fract(g);vec2 mg=vec2(floor(q.x/(uPanel*3.)),floor(q.y/(uPanel*2.)));
     vec2 e=vec2(min(h21(vec2(id.x,mg.y)+.5)>.52?f.x:9.,h21(vec2(id.x+1.,mg.y)+.5)>.52?1.-f.x:9.),min(h21(vec2(id.y,mg.x)+7.5)>.5?f.y:9.,h21(vec2(id.y+1.,mg.x)+7.5)>.5?1.-f.y:9.))*uPanel;float ed=min(e.x,e.y);float line=1.-smoothstep(.018,.018+max(.045,fw),ed);
@@ -29,7 +30,7 @@ function paint(color, { metal = .35, rough = .5, panel = 2.4, wear = .5, dry = f
     float hot=smoothstep(.025,0.,abs(fbm3(vO*.5+5.)-(1.-uHurtM*.75)))*step(.25,uHurtM);pEm+=vec3(2.6,.7,.12)*hot*(.6+.4*sin(uTime*5.+vO.y));
     pEm+=vec3(1.,.85,.6)*step(.975,h21(id*1.7+9.))*step(max(abs(f.x-.5)*uPanel,abs(f.y-.5)*uPanel*2.2),.16)*lod*mix(.25,2.2,uNight);pEm+=vec3(1.,.8,.6)*uHitM*.3;float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);pEm+=c*uRimC*(.22+1.1*rim);
     float rnl=smoothstep(.55,.75,vn2(vec2(q.x*2.,q.y*.5+uTime*1.3)));pRo=mix(pRo,.16,uWet*(.45+.4*rnl));c*=1.-.25*uWet;
-    PLATEX diffuseColor.rgb=c;}`.replace('PLATEX', plates ? 'float bu=smoothstep(1.02-vPl.x*.75,.98-vPl.x*.45,fbm3(vO*.75+3.)+.12*vPl.x)*step(.05,vPl.x);c=mix(c,vec3(.03,.026,.022),bu);pRo=mix(pRo,.95,bu);pMe=mix(pMe,.2,bu);float hn=fbm3(vO*.75+3.);pEm+=vec3(2.6,.62,.1)*vPl.w*smoothstep(.09,0.,abs(hn-(.98-vPl.x*.5)))*(.3+fi)+vec3(1.1,.22,.03)*vPl.w*smoothstep(.5,.75,hn)*.8;' : '').replace(/roughnessFactor0/g, 'roughness').replace(/metalnessFactor0/g, 'metalness'),
+    PLATEX float hh=(-line*.05-bo*.045+riv*step(.6,h)*.05)*lod+fbm3(vO*.5+3.)*DENT+vn3(vO*3.1)*.008*lod;pB=vec2(dFdx(hh),dFdy(hh));diffuseColor.rgb=c;}`.replace('PLATEX', plates ? 'float bu=smoothstep(1.02-vPl.x*.75,.98-vPl.x*.45,fbm3(vO*.75+3.)+.12*vPl.x)*step(.05,vPl.x);c=mix(c,vec3(.03,.026,.022),bu);pRo=mix(pRo,.95,bu);pMe=mix(pMe,.2,bu);float hn=fbm3(vO*.75+3.);pEm+=vec3(2.6,.62,.1)*vPl.w*smoothstep(.09,0.,abs(hn-(.98-vPl.x*.5)))*(.3+fi)+vec3(1.1,.22,.03)*vPl.w*smoothstep(.5,.75,hn)*.8;' : '').replace('DENT', dry ? '.02' : '.24').replace(/roughnessFactor0/g, 'roughness').replace(/metalnessFactor0/g, 'metalness'),
     rough: 'roughnessFactor=pRo;', metal: 'metalnessFactor=pMe;', emissive: 'totalEmissiveRadiance+=pEm;'
   }, u); m.u = u; return m;
 }
@@ -144,7 +145,7 @@ function buildKaiju(sp) {
   n.tail = []; const TN = 9; for (let i = 0; i < TN; i++) { const g = new THREE.Group(), r = 6.6 * (1 - i / TN) + .7, r2 = 6.6 * (1 - (i + 1) / TN) + .6; const b = 'tl' + i; B.add(b, 'K', hull([[0, 0, -2, r * .5, r * .5], [0, 0, 0, r, r * .95], [0, 0, 6, (r + r2) / 2, (r + r2) / 2], [0, 0, 10.5, r2, r2], [0, 0, 12, r2 * .4, r2 * .4]], 16, .5, i)); if (i < TN - 1) B.add(b, 'D', spike(5.5 - i * .4, 1.2, .2), [0, r * .8, 4], [.8, 0, 0]).add(b, 'G', sph(.5, 6, 5), [0, r * .93, 8]); else for (const s of [-1, 1]) B.add(b, 'O', spike(9, 1.1, .2), [s, 0, 8], [1.4, 0, -s * .35]); root.add(g); n.tail.push(g); n[b] = g; g.p = V(); }
   B.depth = plateDepth(uPl); for (const b in n) if (b !== 'tail') B.weld(b, mats, n[b]);
   n.neck.position.set(0, 26, -9); n.head.position.set(0, 9, -9.5); n.jaw.position.set(0, -2.2, 1); root.scale.setScalar(sp.scale); const sh = 14.5 * k;
-  return { kind: 'kaiju', plates: B.plates, uPl, bi: B.bi, root, n, mats, sp, L1: 18, L2: 17.5, hipX: 9 * k, hipY: 36, ankle: 4.6, shoulder: V(sh, 21, -6), A1: 16, A2: 21, eye: V(0, 34, -24), rest: { L: V(-(sh + 4), 0, -20), R: V(sh + 4, 0, -20) }, height: 76, stance: 9.5 * k };
+  return { shx: 14.5 * k, rp: 6.5 * k, hw: 21 * k, hd: 12 * k, kind: 'kaiju', plates: B.plates, uPl, bi: B.bi, root, n, mats, sp, L1: 18, L2: 17.5, hipX: 9 * k, hipY: 36, ankle: 4.6, shoulder: V(sh, 21, -6), A1: 16, A2: 21, eye: V(0, 34, -24), rest: { L: V(-(sh + 4), 0, -20), R: V(sh + 4, 0, -20) }, height: 76, stance: 9.5 * k };
 }
 
 // ============================================================ WALK: one continuous cycle drives feet, hips, spine, arms and head together.
@@ -160,7 +161,7 @@ class Gait {
     const u = this.u, r = u.rig, sc = u.sc, mech = r.kind === 'mech', sp = Math.hypot(u.vel.x, u.vel.z), h = V(), air = !u.grounded || u.lift > 1, fw = yawDir(u.yaw), vf = u.vel.x * fw.x + u.vel.z * fw.z, back = vf < -1 ? -1 : 1, gone = this.f.filter(f => f.gone).length;
     // longer strides, not faster legs, as speed builds
     const S_ = clamp(13 + sp / sc * 1.32, 15, mech ? 41 : 43) * sc, Tc = clamp(S_ / Math.max(sp, .1), .95, 3), D = clamp(.66 - sp / sc * .0045, .53, .64), moving = sp > (this.on ? 1.6 : 2.6) && !air && !gone && !u.dead; this.D = D;
-    this.w = damp(this.w, moving ? clamp(sp / sc / 13, .3, 1) : 0, moving ? 3.2 : 2.6, dt); const hl = p => p.gone ? 1 : clamp((.6 - p.hp / p.max) / .6, 0, 1), lL = hl(u.parts.ll), lR = hl(u.parts.rl); this.limp = damp(this.limp || 0, Math.max(lL, lR), 2, dt); this.bad = lL > lR ? -1 : 1; const w = this.w; this.stance = damp(this.stance, lerp(1, mech ? .56 : .8, w), 4, dt); this.amp = damp(this.amp, this.ampT, 3, dt);
+    this.w = damp(this.w, moving ? clamp(sp / sc / 13, .3, 1) : 0, moving ? 3.2 : 2.6, dt); const hl = p => p.gone ? 1 : clamp((.6 - p.hp / p.max) / .6, 0, 1), lL = hl(u.parts.ll), lR = hl(u.parts.rl); this.limp = damp(this.limp || 0, Math.max(lL, lR), 2, dt); this.bad = lL > lR ? -1 : 1; const w = this.w; this.stance = damp(this.stance, lerp(1, mech ? .56 : .8, w) * (1 - (u.sq || 0) * .3), 4, dt); this.amp = damp(this.amp, this.ampT, 3, dt);
     if (gone) { for (const f of this.f) { this.home(f.s, f.p); f.p.x += fw.x * 12 * sc; f.p.z += fw.z * 12 * sc; f.p.y = footH(f.p.x, f.p.z); f.yaw = u.yaw; f.pitch = 0; f.t = 1; } this.on = false; }
     else if (air) { for (const f of this.f) { this.home(f.s, h); const tk = f.s > 0 ? 1 : 0; h.x -= fw.x * (3 + tk * 5) * sc; h.z -= fw.z * (3 + tk * 5) * sc; f.p.lerp(h, 1 - Math.exp(-7 * dt)); f.p.y = u.pos.y - 2 + tk * 3.5; f.t = 1; f.pitch = damp(f.pitch, -.45, 5, dt); f.yaw = u.yaw; } this.on = false; }
     else {
@@ -188,8 +189,8 @@ class Gait {
     if (this.limp > .02 && !gone && !air) { const bp = this.phase(this.f[this.bad < 0 ? 0 : 1]), on = this.on ? Math.sin(Math.PI * clamp(bp / D, 0, 1)) * (bp < D ? 1 : 0) : .4; this.dip = damp(this.dip || 0, on * this.limp, 11, dt); hy -= this.dip * 4.6 * sc; this.roll += this.bad * -this.dip * .1; this.nod += this.dip * .012; }
     this.hy = this.hy === undefined ? hy : damp(this.hy, hy, gone ? 5 : air ? 30 : 17, dt);
     // pose
-    const inv = 1 / sc, n = r.n, c = Math.cos(-u.yaw), s = Math.sin(-u.yaw), lat = this.sway * (mech ? 2 : 2.2), cp = Math.cos(this.py), sp_ = Math.sin(this.py), roll = this.roll, hz = -this.surge; r.root.position.copy(u.pos); r.root.rotation.y = u.yaw; r.root.scale.setScalar(sc);
-    n.hip.position.set(lat, (this.hy - u.pos.y) * inv, hz); n.hip.rotation.set(-w * .04, this.py, roll, 'YXZ'); r.root.updateMatrixWorld(true);
+    const inv = 1 / sc, n = r.n, c = Math.cos(-u.yaw), s = Math.sin(-u.yaw), PY = this.py + (u.sqV || 0) * .42, lat = this.sway * (mech ? 2 : 2.2), cp = Math.cos(PY), sp_ = Math.sin(PY), roll = this.roll, hz = -this.surge; r.root.position.copy(u.pos); r.root.rotation.y = u.yaw; r.root.scale.setScalar(sc);
+    n.hip.position.set(lat, (this.hy - u.pos.y) * inv, hz); n.hip.rotation.set(-w * .04, PY, roll, 'YXZ'); r.root.updateMatrixWorld(true);
     const H = V(), A_ = V(), P = V(); this.f.forEach((f, i) => { const q = 'LR'[i]; H.set(f.s * r.hipX * cp + lat, n.hip.position.y + f.s * r.hipX * roll, hz - f.s * r.hipX * sp_); if (f.gone) { A_.set(H.x + f.s * 2, H.y - r.L1 * .8, H.z + 9); orient(n['th' + q], H, A_, P.set(0, 0, -1)); return; }
       const dx = f.p.x - u.pos.x, dz = f.p.z - u.pos.z, fy = wrap(f.yaw - u.yaw); A_.set((dx * c + dz * s) * inv, (f.p.y - u.pos.y) * inv + r.ankle + f.ay, (-dx * s + dz * c) * inv + f.az); P.set(-Math.sin(fy) * .6 - this.py * .3, 0, -1); const E = solveLimb(n['th' + q], n['sh' + q], H, A_, r.L1, r.L2, P); n['ft' + q].position.copy(E); n['ft' + q].rotation.set(f.pitch, fy, 0, 'YXZ'); });
   }

@@ -1,20 +1,29 @@
 // ============================================================ BODY SENSE: the frame reads the street and adjusts, the way a person does.
 // eases round corners, turns a shoulder through gaps, puts a hand to a wall, stumbles, and catches itself on buildings
 const probe = (x, z, dx, dz, max, ys) => { for (let t = 2; t < max; t += 4) for (const y of ys) if (chunkAt(x + dx * t, y, z + dz * t) >= 0) return t; return max; };
+const side = (x, z, dx, dz, max, ys) => { for (let t = 1; t < max; t += 2) for (const y of ys) if (chunkAt(x + dx * t, y, z + dz * t) >= 0) return t; return max; };
+const fold = a => { a = wrap(a); return a > Math.PI / 2 ? a - Math.PI : a < -Math.PI / 2 ? a + Math.PI : a; };
+// how far must the shoulders turn to pass a gap with this much room either side of the middle? null = it will not go
+function twistFor(half, R, sc) { const c = (half / sc - R.rp - .8) / R.shx; return c >= .985 ? 0 : c < .36 ? half / sc > R.hd + .5 ? 1.2 : null : Math.acos(c); }
 function bodySense(u, dt) {
-  const sp = Math.hypot(u.vel.x, u.vel.z), ok = u.grounded && !u.dead && !u.charging && !u.kd && !(u.dashT > 0) && !(u.stum > 0) && (u !== G.player || settings.flow !== false); u.senT = (u.senT || 0) - dt;
-  if (u.senT < 0) { u.senT = .07; u.want_ = 0; u.wantSq = 0; u.side_ = 0; if (ok) {
-    const ys = [u.pos.y + 14, u.pos.y + 34 * u.sc, u.pos.y + 50 * u.sc], w = u.radius * 1.02 + 3 * u.sc;
-    if (sp > 4) { const dx = u.vel.x / sp, dz = u.vel.z / sp, rx = -dz, rz = dx, T = u.radius + clamp(sp * 1.25, 16, 36) * u.sc, x = u.pos.x, z = u.pos.z; const c = probe(x, z, dx, dz, T, ys), l = probe(x - rx * w, z - rz * w, dx, dz, T, ys), r = probe(x + rx * w, z + rz * w, dx, dz, T, ys);
-      // only ease round an edge. Walk square at a wall and you go through it
-      if (l < T !== r < T) { const k = 1 - Math.min(l, r) / T; u.want_ = (l < r ? -1 : 1) * clamp(.16 + k * .5, 0, .5) * (c < T ? .75 : 1); } else if (l < T && r < T && c >= T) u.wantSq = 1; }
-    const c = Math.cos(u.tyaw), s = -Math.sin(u.tyaw), M = 30 * u.sc, L = probe(u.pos.x, u.pos.z, -c, -s, M, ys), R = probe(u.pos.x, u.pos.z, c, s, M, ys), m = Math.min(L, R); u.side_ = L < R ? -1 : 1; if (sp > 3 && !u.act) u.wantSq = Math.max(u.wantSq, clamp((u.radius + 11 * u.sc - m) / (7 * u.sc), 0, 1)); u.wl = L; u.wr = R; if (sp > 4 && !u.want_ && m < u.radius + 9 * u.sc && Math.abs(L - R) > 5) { const v = (u.vel.x * -Math.sin(u.tyaw) + u.vel.z * -Math.cos(u.tyaw)) / sp; if (Math.abs(v) > .8) u.want_ = (L < R ? -1 : 1) * .17 * Math.sign(v); } } }
-  u.flow = damp(u.flow || 0, u.want_ || 0, u.want_ ? 6 : 3.5, dt); u.sq = damp(u.sq || 0, u.wantSq || 0, 5, dt); const fp = u === G.player && !outside(); u.sqY = -(u.side_ || 1) * u.sq * (fp ? .1 : .48);
+  const sp = Math.hypot(u.vel.x, u.vel.z), R = u.rig, sc = u.sc, me = u === G.player, ok = u.grounded && !u.dead && !u.charging && !u.kd && !(u.dashT > 0) && !(u.stum > 0) && !(u.pin > 0) && (!me || settings.flow !== false); u.senT = (u.senT || 0) - dt;
+  if (u.senT < 0) { u.senT = .06; u.want_ = 0; u.wantT = 0; if (ok) {
+    const ys = [u.pos.y + 40 * sc, u.pos.y + 50 * sc, u.pos.y + 58 * sc], lo = [u.pos.y + 12, u.pos.y + 28 * sc], hw = R.hw * sc, mv = sp > 3, hx = mv ? u.vel.x / sp : -Math.sin(u.tyaw), hz = mv ? u.vel.z / sp : -Math.cos(u.tyaw), rx = -hz, rz = hx, X = u.pos.x, Z = u.pos.z, far = hw + 13 * sc; let tw = 0, shift = 0, sw = 0;
+    // walk the path ahead a slice at a time: how much room is there, where is its middle, will I fit
+    for (const s of mv ? [-7, 3, 13, 24, 36, 50] : [0]) { const px = X + hx * s, pz = Z + hz * s; if (s > 3 && (chunkAt(px, ys[1], pz) >= 0 || chunkAt(px, lo[0], pz) >= 0)) { if (s < 26) { shift *= .3; } break; } const L = side(px, pz, -rx, -rz, far, ys), Q = side(px, pz, rx, rz, far, ys), g = (L + Q) / 2, near = Math.min(L, Q), w = s < 14 ? 1 : clamp(1 - (s - 14) / 52, 0, 1); if (near >= hw + 3) continue; const both = L < far && Q < far, need = twistFor(both ? g : Math.max(near, hw - 6), R, sc), now = s < 14 ? twistFor(near, R, sc) : 0; if (need === null && both) { if (s > 10) break; continue; }
+      const off = both ? (Q - L) / 2 : (L < Q ? 1 : -1) * (hw + 3 - near); if (mv) { const a = Math.atan2(off, s + 17) * w; if (Math.abs(a) > Math.abs(shift)) shift = a; } tw = Math.max(tw, (need || 0) * w, both || !mv ? Math.min(now ?? 1.1, 1.1) * (mv ? .9 : 1) : Math.min(now ?? 1.1, 1.1) * .75); }
+    u.want_ = clamp(-shift, -.5, .5);
+    if (mv) { const T = u.radius + clamp(sp * 1.25, 16, 36) * sc, w = u.radius * 1.02 + 3 * sc, a = [...lo, ys[1]], c = probe(X, Z, hx, hz, T, a), l = probe(X - rx * w, Z - rz * w, hx, hz, T, a), r = probe(X + rx * w, Z + rz * w, hx, hz, T, a); if (l < T !== r < T) { const k = 1 - Math.min(l, r) / T, e = (l < r ? -1 : 1) * clamp(.16 + k * .5, 0, .5) * (c < T ? .75 : 1); if (Math.abs(e) > Math.abs(u.want_)) u.want_ = e; } else if (c < u.radius + 14 && l < T && r < T) u.want_ = tw = 0; }      // square on to a wall means you want to go through it
+    if (!u.act && !u.shUp) { const e = fold(u.tyaw - (mv ? dirYaw(hx, hz) : u.tyaw)); if (tw > .06) { if (!u.tws) u.tws = Math.abs(e) > .12 ? Math.sign(e) : u.aiming > .1 ? -1 : (u.gait.ph % 1 > .5 ? 1 : -1); u.wantT = clamp(u.tws * tw - e, -1.1, 1.1); if (Math.abs(e) >= tw && Math.sign(e) === u.tws) u.wantT = 0; } else if (Math.abs(u.sqY || 0) < .05) u.tws = 0; }
+    { const c = Math.cos(u.tyaw), s = -Math.sin(u.tyaw), M = 32 * sc; u.wl = side(X, Z, -c, -s, M, ys); u.wr = side(X, Z, c, s, M, ys); }
+  } }
+  u.flow = damp(u.flow || 0, u.want_ || 0, u.want_ ? 5 : 3.5, dt); const was = u.sqY || 0; u.sqY = damp(was, u.wantT || 0, u.wantT ? 4.6 : 3, dt); u.sq = clamp(Math.abs(u.sqY) / .95, 0, 1); const fp = me && !outside(); u.sqV = u.sqY * (fp ? .3 : 1);
+  if (me && Math.abs(u.sqY - was) / Math.max(dt, .001) > .5 && every('twist', .5)) { S.servo(u.chest()); S.creak(u.chest()); }
   const f = yawDir(u.yaw), g = u.grounded ? (footH(u.pos.x + f.x * 9, u.pos.z + f.z * 9) - footH(u.pos.x - f.x * 9, u.pos.z - f.z * 9)) / 18 : 0; u.slope = damp(u.slope || 0, clamp(g, -.5, .5), 3, dt);
 }
 // a hand goes out to steady the machine against anything it passes close to, stays planted while the body moves by, then lets go
 function wallHands(u, dt) {
-  if (!u.arm || u.dead || u.under || u.fly) return; const free = !u.act && !u.kd && !(u.aiming > .15) && !(u.block > 0) && !u.guard && !u.grabBy && !(u.pin > 0) && u.grounded && G.state === 'play', br = u.brace;
+  if (!u.arm || u.dead || u.under || u.fly) return; const free = !u.act && !u.kd && !(u.aiming > .15) && !(u.block > 0) && !u.guard && !u.grabBy && !(u.pin > 0) && !(u.sq > .4) && u.grounded && G.state === 'play', br = u.brace;
   if (u.flT > 0) { u.flT -= dt; if (!br && !u.act && !u.shUp) { for (const [s, m] of [['L', -1], ['R', 1]]) if (!u.parts[s === 'L' ? 'la' : 'ra'].gone) { u.arm[s].t.set(m * 8.5, 23, -19); u.arm[s].k = 260; u.arm[s].set = true; } return; } }
   if (br) { br.t -= dt; for (const [s, m] of [['L', -1], ['R', 1]]) { if (u.parts[s === 'L' ? 'la' : 'ra'].gone) continue; const p = V(br.p.x + br.tx * m * br.f * 11 * u.sc, u.pos.y + (u.isK ? 44 : 47) * u.sc, br.p.z + br.tz * m * br.f * 11 * u.sc); handTo(u, s, p, 190); } if (br.t <= 0) { u.brace = null; if (!u.dead && !u.kd) { u.vel.x -= br.n.x * 11; u.vel.z -= br.n.z * 11; S.servo(u.chest()); } } return; }
   for (const [s, m] of [['L', -1], ['R', 1]]) {

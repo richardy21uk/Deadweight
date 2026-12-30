@@ -28,8 +28,8 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `6_units.js`, `6b_melee.js`, `6c_salvage.js` | Weapons, AI, melee, workshop |
 | `6d_cine.js` | Entrances, finisher camera, difficulty, key bindings, prompts |
 | `4e_cull.js` | Skips distant and off-screen street detail |
-| `5b_mech.js` | Mech models |
-| `6e_body.js` | Movement that adapts to buildings, hand contact, stumbles, wall impacts |
+| `5b_mech.js`, `5c_live.js` | Mech models; pistons, fingers, vents and other moving parts |
+| `6e_body.js` | Movement that adapts to buildings, turning a shoulder to fit gaps, hand contact, stumbles, wall impacts |
 | `6f_foes.js` | Climber, burrower, flyer, mech squad tactics, boss phases |
 | `6g_defend.js` | Siege sites, enemies that attack them, end report |
 | `6h_arsenal.js` | Incinerator, scattergun, hull shield, grapple hook |

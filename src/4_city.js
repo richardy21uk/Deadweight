@@ -123,13 +123,14 @@ function buildCity(map) { cullers.length = 0;
   const R = rng(map.seed), root = city.root = new THREE.Group(); scene.add(root); grid = new Int32Array(N * NY * N).fill(-1);
   city.map = map; city.b = []; city.dirty = new Set(); city.falling = []; city.loose = []; city.budget = 0; cityU.uLit.value = map.lit;
   const cx = [], cy = [], cz = [], cb = [], parks = new Uint8Array(64 * 4);
+  let ins = [0, N, 0, N]; const R9 = rng(map.seed + 99);     // building lines step back by different amounts, so streets run from 32 to 48 metres
   const add = (x0, z0, w, d, h, style, inside) => {
     if (w < 2 || d < 2) return; h = clamp(Math.round(h), 1, NY - 1); const id = city.b.length, b = { id, x0, z0, w, d, h, style, seed: R(), lit: .5 + R(), orig: new Int32Array(NY), lv: new Int32Array(NY), sx: new Float64Array(NY), sz: new Float64Array(NY), ox: new Float64Array(NY), oz: new Float64Array(NY), alive: 0, total: 0, first: cx.length, down: false }; city.b.push(b);
-    for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { if (inside && !inside(x, y, z)) continue; const X = x0 + x, Z = z0 + z; if (grid[gi(X, y, Z)] >= 0) continue; grid[gi(X, y, Z)] = cx.length; cx.push(X); cy.push(y); cz.push(Z); cb.push(id); b.orig[y]++; b.sx[y] += X; b.sz[y] += Z; b.total++; }
+    for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { if (inside && !inside(x, y, z)) continue; const X = x0 + x, Z = z0 + z; if (X < ins[0] || X > ins[1] || Z < ins[2] || Z > ins[3]) continue; if (grid[gi(X, y, Z)] >= 0) continue; grid[gi(X, y, Z)] = cx.length; cx.push(X); cy.push(y); cz.push(Z); cb.push(id); b.orig[y]++; b.sx[y] += X; b.sz[y] += Z; b.total++; }
     for (let y = 0; y < NY; y++) { b.lv[y] = b.orig[y]; b.ox[y] = b.sx[y]; b.oz[y] = b.sz[y]; } b.alive = b.total; b.last = cx.length;
   };
   for (let bj = 0; bj < 8; bj++) for (let bi = 0; bi < 8; bi++) {
-    const x0 = 4 + 13 * bi, z0 = 4 + 13 * bj, dc = Math.hypot(bi - 3.5, bj - 3) / 5, hb = lerp(15, 5, clamp(dc, 0, 1)) * map.tall, r = R(), st = () => map.styles[R() * map.styles.length | 0], hh = (k = 1) => hb * k * (.6 + R() * .75);
+    const x0 = 4 + 13 * bi, z0 = 4 + 13 * bj, sb = f => f || R9() < .62 ? 1 : 0; ins = [x0 + sb(bi === 4), x0 + 8 - sb(bi === 3), z0 + sb(), z0 + 8 - sb()]; const dc = Math.hypot(bi - 3.5, bj - 3) / 5, hb = lerp(15, 5, clamp(dc, 0, 1)) * map.tall, r = R(), st = () => map.styles[R() * map.styles.length | 0], hh = (k = 1) => hb * k * (.6 + R() * .75);
     if (r < .09 || (bi === 3 && bj === 7) || (bi === 4 && bj === 3)) { parks[(bj * 8 + bi) * 4] = 255; if (bi === 4 && bj === 3) add(x0 + 3, z0 + 3, 3, 3, 11 * map.tall, 1, (x, y, z) => y < 3 || (y < 8 ? (x === 1 || z === 1) : x === 1 && z === 1)); continue; }
     if (r < .34 && hb > 7) { const h = hh(1.35), s1 = h * .55, s2 = h * .82; add(x0, z0, 9, 9, h, st(), (x, y, z) => { const e = Math.min(x, z, 8 - x, 8 - z); return y < 2 ? true : y < s1 ? e >= 1 : y < s2 ? e >= 2 : e >= 3; }); }
     else if (r < .48) { const h = hh(1.2), a = st(); add(x0, z0, 9, 9, h, a, (x, y, z) => y < 2 || ((x < 4 && z < 4) || (x > 4 && z > 4 && y < h * .8)) || (y === (h * .5 | 0) && Math.abs(x - z) < 2)); }
