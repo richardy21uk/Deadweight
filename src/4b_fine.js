@@ -37,7 +37,7 @@ function killPiece(S, p, dir, pw) {
   S.gone = (S.gone || 0) + 1;
 }
 // dist(p) decides which pieces are caught. Returns how many were in reach.
-function carve(i, d, dir, pw, near) {
+function carve(i, d, dir, pw, near) { if (city.b[city.C.b[i]].site) d *= .5;
   const S = splitChunk(i); if (!S) return -1; let hit_ = 0, cut = 0; for (const p of S.P) { if (p.hp <= 0) continue; const q = near(S.c.x + p.x, S.c.y + p.y, S.c.z + p.z, p); if (q < 0) continue; hit_++; p.hp -= d * q; if (p.hp <= 0) { killPiece(S, p, dir, pw); cut++; } else S.m.geometry.attributes.aDmg.setX(S.base + p.s, .55), S.m.geometry.attributes.aDmg.needsUpdate = true; }
   if (cut && every('crk', .09)) S_crack(S.c, cut); if (S.st < S.st0 * .42 || S.n < S.n0 * .3) destroyChunk(i, dir, pw * .7); return hit_;
 }

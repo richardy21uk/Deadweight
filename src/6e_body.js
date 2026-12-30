@@ -15,6 +15,7 @@ function bodySense(u, dt) {
 // a hand goes out to steady the machine against anything it passes close to, stays planted while the body moves by, then lets go
 function wallHands(u, dt) {
   if (!u.arm || u.dead || u.under || u.fly) return; const free = !u.act && !u.kd && !(u.aiming > .15) && !(u.block > 0) && !u.guard && !u.grabBy && !(u.pin > 0) && u.grounded && G.state === 'play', br = u.brace;
+  if (u.flT > 0) { u.flT -= dt; if (!br && !u.act && !u.shUp) { for (const [s, m] of [['L', -1], ['R', 1]]) if (!u.parts[s === 'L' ? 'la' : 'ra'].gone) { u.arm[s].t.set(m * 8.5, 23, -19); u.arm[s].k = 260; u.arm[s].set = true; } return; } }
   if (br) { br.t -= dt; for (const [s, m] of [['L', -1], ['R', 1]]) { if (u.parts[s === 'L' ? 'la' : 'ra'].gone) continue; const p = V(br.p.x + br.tx * m * br.f * 11 * u.sc, u.pos.y + (u.isK ? 44 : 47) * u.sc, br.p.z + br.tz * m * br.f * 11 * u.sc); handTo(u, s, p, 190); } if (br.t <= 0) { u.brace = null; if (!u.dead && !u.kd) { u.vel.x -= br.n.x * 11; u.vel.z -= br.n.z * 11; S.servo(u.chest()); } } return; }
   for (const [s, m] of [['L', -1], ['R', 1]]) {
     const a = u.arm[s], gone = u.parts[s === 'L' ? 'la' : 'ra'].gone || u.held?.side === s; a.hc = Math.max(0, (a.hc || 0) - dt); if (!free || gone) { a.hold = null; continue; }
@@ -26,18 +27,23 @@ function wallHands(u, dt) {
 }
 // weight: every heavy blow carries through the frame, into the feet, and into whatever is behind them
 function react(u, dir, force, side = 0, src = null, kind = '') {
-  if (u.dead || u.kd || u.pin > 0 || u.remote || u.fly || u.under || u.grabBy) return; const me = u === G.player, k = clamp(force / (250 * u.sc * Math.sqrt(u.sp.bulk)), .12, 2.4), f = yawDir(u.yaw), l = Math.hypot(dir.x, dir.z) || 1, dx = dir.x / l, dz = dir.z / l, fw = dx * f.x + dz * f.z, rt = dx * -f.z + dz * f.x, imp = (6 + 17 * k) / Math.sqrt(u.sc) * (me ? .85 : 1);
+  if (u.dead || u.kd || u.pin > 0 || u.remote || u.fly || u.under || u.grabBy) return; const me = u === G.player, tough = !me && u.arT > 0, k = clamp(force / (250 * u.sc * Math.sqrt(u.sp.bulk)), .12, 2.4) * (tough ? .32 : 1), f = yawDir(u.yaw), l = Math.hypot(dir.x, dir.z) || 1, dx = dir.x / l, dz = dir.z / l, fw = dx * f.x + dz * f.z, rt = dx * -f.z + dz * f.x, imp = (6 + 17 * k) / Math.sqrt(u.sc) * (me ? .85 : 1);
   u.vel.x += dx * imp; u.vel.z += dz * imp; const lk = me ? .55 : .85; u.leanV += (kind === 'smash' ? -1 : 1) * -fw * (1 + 2.3 * k) * lk; u.rollV += (-rt * (1 + 2 * k) + side * 2) * lk; u.whV = u.whV || V(); u.whV.x += -fw * (3 + 5 * k); u.whV.y += (side || rnd(-.5, .5)) * (4 + 5 * k); u.whV.z += -rt * 4 * k;
-  if (k > .35) { u.stum = Math.max(u.stum || 0, .28 + .34 * k); u.stk = k; u.stSrc = src; } if (k > .8 && !me && u.act && !['charge', 'grab'].includes(u.act.type)) { u.act = null; u.jaw = .5; }
+  if (me) { cb.vp += -fw * 1.5 * k; cb.vr += rt * 1.7 * k; cb.vy += (side || rnd(-.4, .4)) * .7 * k; if (k > .45) u.flT = .34 + .2 * k; }
+  if (k > .35) { u.stum = Math.max(u.stum || 0, .28 + .34 * k); u.stk = k; u.stSrc = src; } if (k > .8 && !me && u.act && !['charge', 'grab', 'pounce', 'quake'].includes(u.act.type)) { u.act = null; u.jaw = .5; } if (!me && !tough && k > .5) u.arT = 3.1;
 }
 function stumbleTick(u, dt) {
   u.stum = Math.max(0, u.stum - dt); const sp = Math.hypot(u.vel.x, u.vel.z); if (!u.grounded || u.fixed || sp < 8) return; const dx = u.vel.x / sp, dz = u.vel.z / sp, r = u.radius + 8 * u.sc, y = u.pos.y + 34 * u.sc; let c = -1, t = 0; for (t = r * .4; t < r + sp * .06; t += 4) if ((c = chunkAt(u.pos.x + dx * t, y, u.pos.z + dz * t)) >= 0) break; if (c < 0) return;
   const p = V(u.pos.x + dx * t, y, u.pos.z + dz * t), k = u.stk || 1, me = u === G.player, src = u.stSrc; u.stum = 0; u.vel.multiplyScalar(.1); const f = yawDir(u.tyaw), front = dx * f.x + dz * f.z > .3 ? 1 : -1; u.leanV += (front > 0 ? -1 : 1) * 2.4; blast(p, 12 * u.sc, 260 * k, V(dx, .1, dz), 1.2); for (let i = 0; i < 4; i++) dust(V(p.x + rnd(-8, 8), rnd(4, 50), p.z + rnd(-8, 8)), 1.6, 2, 3); for (let i = 0; i < 10; i++) addDebris(V(p.x, rnd(20, 60), p.z), V(rnd(-14, 14) - dx * 8, rnd(-2, 12), rnd(-14, 14) - dz * 8), rnd(1, 2.8), .45);
-  S.crash(p, 1.3); S.boom(p, .7); (u.isK ? S.flesh : S.metal)(u.chest(), .9); shakeAt(p, .5, 260); if (me) { addTrauma(.4); cockpitKick(0, -.4, .2, front * 1.1); } u.brace = { t: me ? .55 : rnd(.8, 1.15), p, n: { x: dx, z: dz }, tx: -dz, tz: dx, f: front > 0 ? ((-dz) * Math.cos(u.tyaw) + dx * -Math.sin(u.tyaw) > 0 ? 1 : -1) : ((-dz) * Math.cos(u.tyaw) + dx * -Math.sin(u.tyaw) > 0 ? 1 : -1) }; if (!me) u.stag = Math.max(u.stag, .85);
+  S.crash(p, 1.3); S.boom(p, .7); (u.isK ? S.flesh : S.metal)(u.chest(), .9); shakeAt(p, .5, 260); if (me) { addTrauma(.55); cockpitKick(0, -.8, .3, front * 1.6); cb.vp += front * -2.6; cockSparks(14); u.flT = 0; S.creak(null); } u.brace = { t: me ? .55 : rnd(.8, 1.15), p, n: { x: dx, z: dz }, tx: -dz, tz: dx, f: front > 0 ? ((-dz) * Math.cos(u.tyaw) + dx * -Math.sin(u.tyaw) > 0 ? 1 : -1) : ((-dz) * Math.cos(u.tyaw) + dx * -Math.sin(u.tyaw) > 0 ? 1 : -1) }; if (!me) u.stag = Math.max(u.stag, .85);
   if (src && !src.dead) { hurtUnit(u, 'ct', (me ? 26 : 70) * k, u.chest(), V(-dx, 0, -dz), src, 'rubble'); if (src === G.player) { feed('INTO THE BUILDING', true); earn(4); } }
 }
+// the pilot's own inertia: slow, heavy sway on top of the sharp knocks
+const cb = { p: 0, r: 0, y: 0, vp: 0, vr: 0, vy: 0 };
+function updateCb(dt) { const h = Math.min(dt, .033); for (const a of 'pry') { cb['v' + a] += (-cb[a] * 46 - cb['v' + a] * 7.5) * h; cb[a] = clamp(cb[a] + cb['v' + a] * h, -.24, .24); } }
 // head whips after the body
 function bodyAfter(u, dt) {
+  if (u.rig.shield) shieldPose(u, dt);
   if (u.whV) { const w = u.wh ||= V(), h = Math.min(dt, .033); for (const a of 'xyz') { u.whV[a] += (-w[a] * 130 - u.whV[a] * 13) * h; w[a] = clamp(w[a] + u.whV[a] * h, -.7, .7); } const n = u.rig.n; if (w.lengthSq() > 1e-5) { n.head.rotation.x += w.x; n.head.rotation.y += w.y; n.head.rotation.z += w.z; if (n.neck) { n.neck.rotation.x += w.x * .5; n.neck.rotation.y += w.y * .6; } } }
   const g = u.gait; if (g.limp > .3 && !u.dead && !u.isK && Math.random() < dt * 5 * g.limp) { const s = g.bad < 0 ? 'L' : 'R', p = u.bone('sh' + s, rnd(-2, 2), 0, -2); sparks(p, 4, [3, 1.8, .7], 16); if (Math.random() < .3) smoke(p, .7, .1, 1.6); }
 }

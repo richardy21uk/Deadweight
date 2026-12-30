@@ -20,14 +20,14 @@ function paint(color, { metal = .35, rough = .5, panel = 2.4, wear = .5, dry = f
     vec2 e=vec2(min(h21(vec2(id.x,mg.y)+.5)>.52?f.x:9.,h21(vec2(id.x+1.,mg.y)+.5)>.52?1.-f.x:9.),min(h21(vec2(id.y,mg.x)+7.5)>.5?f.y:9.,h21(vec2(id.y+1.,mg.x)+7.5)>.5?1.-f.y:9.))*uPanel;float ed=min(e.x,e.y);float line=1.-smoothstep(.018,.018+max(.045,fw),ed);
     float h=h21(id);vec3 c=diffuseColor.rgb*(.95+.08*h);c=mix(c,c*.62,step(.94,h));
     vec2 rv=abs(e-.2);float riv=1.-smoothstep(.05,.08,length(min(rv,vec2(1.))));c*=1.-.25*riv*lod*step(.6,h);
-    float gr=fbm3(vO*.35),fi=fbm3(vO*2.3);float chip=smoothstep(.76-uWear*.08,.78,fi+(1.-smoothstep(0.,.4,ed))*.2*uWear);
+    float gr=fbm3(vO*.35),fi=fbm3(vO*2.3);float chip=smoothstep(.83-uWear*.07,.87,fi+(1.-smoothstep(0.,.3,ed))*.2*uWear);float scr=smoothstep(.985,1.,vn2(vec2(q.x*.35+q.y*.12,q.y*7.+q.x*2.2)))*lod;
     pRo=roughnessFactor0;pMe=metalnessFactor0;
-    c=mix(c,vec3(.36,.36,.37),chip*.85);pMe=mix(pMe,.9,chip);pRo=mix(pRo,.42,chip);
-    float str=smoothstep(.5,.8,fbm2(vec2(q.x*1.6,q.y*.18)+7.));c*=1.-.4*str*gr*1.4;c=mix(c,c*vec3(.55,.42,.32),smoothstep(.55,.8,gr)*.5);
+    c*=.8+.42*fbm3(vO*.9+13.);c=mix(c,vec3(dot(c,vec3(.33))),.16*gr);c=mix(c,vec3(.24,.235,.225),max(chip*.8,scr*.35));vec2 bg=vec2(mod(q.x+.3,1.15)-.57,e.y-.26);vec2 bh=vec2(e.x-.26,mod(q.y+.3,1.15)-.57);float bo=max(1.-smoothstep(.07,.1+fw*.4,length(bg)),1.-smoothstep(.07,.1+fw*.4,length(bh)))*lod;c=mix(c,c*.45+.03,bo*.75);pMe=mix(pMe,.9,chip);pRo=mix(pRo,.42,chip);
+    float str=smoothstep(.5,.8,fbm2(vec2(q.x*1.6,q.y*.18)+7.));c*=1.-.62*str*smoothstep(.3,.65,gr);c=mix(c,vec3(.17,.075,.035),smoothstep(.6,.82,gr+.18*str)*.55);c=mix(c,c+vec3(.05,.05,.045),smoothstep(.62,.8,fbm2(vec2(q.x*2.4,q.y*.3)+31.))*.6);
     c*=1.-.6*line*lod;pRo=mix(pRo,.9,line*lod);
     float sc=smoothstep(1.05-uHurtM,.95-uHurtM*.6,fbm3(vO*.5+5.));c=mix(c,vec3(.02,.018,.016),sc*.9*step(.02,uHurtM));pRo=mix(pRo,.95,sc*step(.02,uHurtM));
     float hot=smoothstep(.025,0.,abs(fbm3(vO*.5+5.)-(1.-uHurtM*.75)))*step(.25,uHurtM);pEm+=vec3(2.6,.7,.12)*hot*(.6+.4*sin(uTime*5.+vO.y));
-    pEm+=vec3(1.,.85,.6)*step(.975,h21(id*1.7+9.))*step(max(abs(f.x-.5),abs(f.y-.5)),.13)*lod*mix(.3,1.6,uNight);pEm+=vec3(1.,.8,.6)*uHitM*.3;float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);pEm+=c*uRimC*(.35+3.*rim);
+    pEm+=vec3(1.,.85,.6)*step(.975,h21(id*1.7+9.))*step(max(abs(f.x-.5)*uPanel,abs(f.y-.5)*uPanel*2.2),.16)*lod*mix(.25,2.2,uNight);pEm+=vec3(1.,.8,.6)*uHitM*.3;float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);pEm+=c*uRimC*(.22+1.1*rim);
     float rnl=smoothstep(.55,.75,vn2(vec2(q.x*2.,q.y*.5+uTime*1.3)));pRo=mix(pRo,.16,uWet*(.45+.4*rnl));c*=1.-.25*uWet;
     PLATEX diffuseColor.rgb=c;}`.replace('PLATEX', plates ? 'float bu=smoothstep(1.02-vPl.x*.75,.98-vPl.x*.45,fbm3(vO*.75+3.)+.12*vPl.x)*step(.05,vPl.x);c=mix(c,vec3(.03,.026,.022),bu);pRo=mix(pRo,.95,bu);pMe=mix(pMe,.2,bu);float hn=fbm3(vO*.75+3.);pEm+=vec3(2.6,.62,.1)*vPl.w*smoothstep(.09,0.,abs(hn-(.98-vPl.x*.5)))*(.3+fi)+vec3(1.1,.22,.03)*vPl.w*smoothstep(.5,.75,hn)*.8;' : '').replace(/roughnessFactor0/g, 'roughness').replace(/metalnessFactor0/g, 'metalness'),
     rough: 'roughnessFactor=pRo;', metal: 'metalnessFactor=pMe;', emissive: 'totalEmissiveRadiance+=pEm;'
@@ -64,78 +64,23 @@ function solveLimb(up, lo, H, T, L1, L2, pole) {
 
 // ---- MECHS. Metres. A stock frame stands about 72 m to the crown.
 const CHASSIS = {
-  vanguard: { name: 'VG-7 Vanguard', role: 'All-rounder', desc: '203 mm autocannon, plasma lance, chainblade. The one on the poster.', A: 0x24405f, B: 0xb5bcc4, C: 0xc4511f, glow: 0x59c8ff, core: 0xffa640, bulk: 1, speed: 21, turn: 1.5, hp: 1, gun: 'cannon', scale: 1 },
-  bulwark: { name: 'BW-2 Bulwark', role: 'Assault', desc: 'Slowest and toughest. A coilgun that shoots through buildings.', A: 0x4c5138, B: 0x2c2f2c, C: 0xd0a018, glow: 0xffc04a, core: 0xff7a30, bulk: 1.22, speed: 15.5, turn: 1.15, hp: 1.4, gun: 'rail', scale: 1.06 },
-  striker: { name: 'ST-9 Striker', role: 'Skirmisher', desc: 'Light frame, fast feet, twin-barrel rotary gun. Do not stand still.', A: 0x8d1f1c, B: 0x33363b, C: 0xd8d8d4, glow: 0x7dffb0, core: 0x7dffb0, bulk: .84, speed: 27, turn: 2, hp: .78, gun: 'gat', scale: .95 },
-  jackal: { name: 'Jackal', role: 'Raider mech', A: 0x4a463e, B: 0x1d1d1f, C: 0x8c2a1c, glow: 0xff4030, core: 0xff4030, bulk: .82, speed: 22, turn: 1.3, hp: .55, gun: 'gat', scale: .9, foe: 'mech' },
-  warden: { name: 'Warden', role: 'Line mech', A: 0x35383f, B: 0x6d6f73, C: 0xb06a10, glow: 0xff5a28, core: 0xff5a28, bulk: 1, speed: 15, turn: .95, hp: .95, gun: 'cannon', scale: 1, foe: 'mech' },
-  goliath: { name: 'Goliath', role: 'Assault mech', A: 0x2a1f25, B: 0x57545a, C: 0xa01828, glow: 0xff2050, core: 0xff2050, bulk: 1.28, speed: 11.5, turn: .75, hp: 1.6, gun: 'rail', scale: 1.14, foe: 'mech' }
+  vanguard: { name: 'VG-7 Vanguard', role: 'All-rounder', desc: '203 mm autocannon, plasma lance, chainblade. The one on the poster.', A: 0x465663, B: 0x73787b, C: 0xa3421c, glow: 0x59c8ff, core: 0xffa640, bulk: 1, speed: 21, turn: 1.5, hp: 1, gun: 'cannon', scale: 1 },
+  bulwark: { name: 'BW-2 Bulwark', role: 'Assault', desc: 'Slowest and toughest. A coilgun that shoots through buildings.', A: 0x5d5f45, B: 0x66645b, C: 0xb0861a, glow: 0xffc04a, core: 0xff7a30, bulk: 1.22, speed: 15.5, turn: 1.15, hp: 1.4, gun: 'rail', scale: 1.06 },
+  striker: { name: 'ST-9 Striker', role: 'Skirmisher', desc: 'Light frame, fast feet, twin-barrel rotary gun. Do not stand still.', A: 0x83392c, B: 0x65676a, C: 0xb5ab98, glow: 0x7dffb0, core: 0x7dffb0, bulk: .84, speed: 27, turn: 2, hp: .78, gun: 'gat', scale: .95 },
+  jackal: { name: 'Jackal', role: 'Raider mech', A: 0x786850, B: 0x55524c, C: 0x7a2618, glow: 0xff4030, core: 0xff4030, bulk: .82, speed: 22, turn: 1.3, hp: 0.85, gun: 'gat', scale: .9, foe: 'mech' },
+  warden: { name: 'Warden', role: 'Line mech', A: 0x50545a, B: 0x74757a, C: 0x9c5e10, glow: 0xff5a28, core: 0xff5a28, bulk: 1, speed: 15, turn: .95, hp: 1.7, gun: 'cannon', scale: 1, foe: 'mech' },
+  goliath: { name: 'Goliath', role: 'Assault mech', A: 0x4c3d40, B: 0x636063, C: 0x8a1622, glow: 0xff2050, core: 0xff2050, bulk: 1.28, speed: 11.5, turn: .75, hp: 2.1, gun: 'rail', scale: 1.14, foe: 'mech' }
 };
 function plateTex() { const t = new THREE.DataTexture(new Float32Array(512 * 4), 512, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return { value: t }; }
 const partBones = (b) => ({ hd: ['head', 'neck', 'jaw'], ct: ['torso', 'hip'], la: ['uaL', 'laL'], ra: ['uaR', 'laR'], ll: ['thL', 'shL', 'ftL'], rl: ['thR', 'shR', 'ftR'], tl: ['tl0', 'tl1', 'tl2', 'tl3', 'tl4', 'tl5', 'tl6', 'tl7', 'tl8'] });
-function buildMech(sp) {
-  const k = sp.bulk, B = new Builder(['A', 'B', 'C']), uPl = plateTex(), root = new THREE.Group(), n = {};
-  const mats = { A: paint(sp.A, { plates: uPl }), B: paint(sp.B, { panel: 1.8, plates: uPl }), C: paint(sp.C, { panel: 3, plates: uPl }), H: new THREE.MeshStandardMaterial({ color: 0xa8401a, roughness: .7 }), Y: new THREE.MeshStandardMaterial({ color: 0x9a7a1c, roughness: .6, metalness: .3 }), M: paint(0x2b2d31, { metal: .85, rough: .45, panel: 1.3, wear: .3 }), S: paint(0x8b8f94, { metal: 1, rough: .28, panel: 5, wear: .2 }), G: glowMat(sp.glow, 4), R: glowMat(sp.core, 5), T: glowMat(0xff7a30, 0), L: glowMat(0xfff0d0, 6) };
-  for (const b of ['hip', 'waist', 'torso', 'head', 'uaL', 'uaR', 'laL', 'laR', 'thL', 'thR', 'shL', 'shR', 'ftL', 'ftR', 'blade']) n[b] = new THREE.Group();
-  root.add(n.hip, n.thL, n.thR, n.shL, n.shR, n.ftL, n.ftR); n.hip.add(n.waist); n.waist.add(n.torso); n.torso.add(n.head, n.uaL, n.uaR, n.laL, n.laR); n.laR.add(n.blade); n.waist.position.y = 5;
-  // hips
-  B.add('hip', 'M', cbox(13 * k, 7, 9 * k, 1)).add('hip', 'A', cbox(7 * k, 9, 3, .8, 1, 1, .5, 1), [0, -1.5, -5.2 * k]).add('hip', 'A', cbox(8 * k, 8, 2.4, .8, 1, 1, .6, 1), [0, -1, 5.2 * k]).add('hip', 'C', cbox(3 * k, 5, .8, .3, 1, 1, .4, 1), [0, -1.5, -6.9 * k]).add('hip', 'S', cy(4.4 * k, 5 * k, 4, 20), [0, 4, 0]);
-  B.both('hip', 'M', () => cy(3.4 * k, 3.4 * k, 5, 18), [7 * k, 0, 0], [0, 0, 1.57]); B.both('hip', 'A', () => cbox(2.2, 9, 8.5 * k, .7, 1, 1, .85, .7), [10.4 * k, -1, 0], [0, 0, .14]); B.greeble('hip', 'M', 5, 14, [0, 1, 5.2 * k], [10, 4, 1], 2);
-  // torso
-  B.add('torso', 'M', cy(4.6 * k, 5.2 * k, 6, 18), [0, 2, 0]).add('torso', 'M', cbox(12 * k, 6, 9 * k, 1, 1.2, 1.1), [0, 5, 0]);
-  for (let i = 0; i < 3; i++) B.add('torso', 'B', cbox(10 * k - i * .8, 1.9, 10.5 * k, .5), [0, 7 - i * 2.1, -.3]);
-  B.both('torso', 'S', () => cy(.55, .55, 8, 10), [4.6 * k, 4, -3.6 * k], [.1, 0, -.18]);
-  B.shell('torso', 'A', [22 * k, 11, 13 * k], { tx: 1, tz: .9, bx: .62, bz: .8, cell: 5.4, t: .95 }, [0, 14, -.5]); B.shell('torso', 'A', [24.6 * k, 3.6, 9.4 * k], { cell: 6.4, t: .8 }, [0, 18.4, .8]);
-  // under the plates: spine, ribs, reactor, plumbing
-  B.add('torso', 'M', cbox(22 * k, 2.2, 3.4, .5), [0, 17.6, 1.6]).add('torso', 'R', sph(3.5 * k, 18, 12), [0, 12.4, -1.6]).add('torso', 'S', tor(4 * k, .45, 6, 20), [0, 12.4, -1.6]).add('torso', 'S', tor(4 * k, .45, 6, 20), [0, 12.4, -1.6], [0, 1.57, 0]).add('torso', 'M', cy(2.6 * k, 2.6 * k, 5.4, 16), [0, 12.4, -5.6 * k], [1.57, 0, 0]);
-  for (let i = 0; i < 6; i++) B.add('torso', 'S', cy(1.5, 1.5, 1.3, 10), [0, 6.6 + i * 2.1, 4 * k]); for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) B.add('torso', 'M', hose([[0, 9 + i * 2.5, 4 * k], [s * 6 * k, 9.4 + i * 2.5, 2.6 * k], [s * (7.4 + i * .7) * k, 9 + i * 2.5, -1.5], [s * 4.6 * k, 8.4 + i * 2.5, -4.6 * k]], .42)); B.add('torso', 'H', hose([[s * 2, 6, 3], [s * 5 * k, 10, 1], [s * 4.4 * k, 14, -2.4], [s * 8 * k, 17, 0]], .36)).add('torso', 'Y', hose([[s * 3, 6, 2], [s * 7 * k, 11, 2], [s * 6 * k, 16, -1]], .28)).add('torso', 'H', hose([[s * 3 * k, 12, -3], [s * 6.4 * k, 11, -4], [s * 8.4 * k, 14, -2.6], [s * 11 * k, 17, 0]], .3)).add('torso', 'S', cy(.6, .6, 8, 8), [s * 8 * k, 13, 1.5], [.1, 0, s * -.35]); }
-  B.greeble('torso', 'M', 61, 20, [0, 11, 2], [11 * k, 7, 3], 2);
-  B.both('torso', 'A', () => cbox(8.6 * k, 9, 5, 1.1, 1.05, .8, .7, .8), [5.6 * k, 14.6, -7 * k], [-.18, -.28, 0]); B.both('torso', 'B', () => cbox(6 * k, 3.2, 3, .7), [6.4 * k, 19.4, -5.6 * k], [.35, -.2, .06]); B.both('torso', 'C', () => cbox(1, 6.5, .7, .2), [9 * k, 14.8, -8.9 * k], [-.18, -.28, 0]);
-  B.add('torso', 'S', tor(3.5 * k, .8, 8, 24), [0, 12.4, -8.7 * k]).add('torso', 'R', cy(2.9 * k, 2.9 * k, .8, 24), [0, 12.4, -8.4 * k], [1.57, 0, 0]).add('torso', 'M', tor(1.7 * k, .25, 6, 20), [0, 12.4, -8.95 * k]); for (let i = 0; i < 6; i++) B.add('torso', 'M', cbox(.4, 3 * k, .5, .1), [Math.cos(i * 1.047) * 1.9 * k, 12.4 + Math.sin(i * 1.047) * 1.9 * k, -9 * k], [0, 0, i * 1.047 + 1.57]);
-  B.add('torso', 'A', cbox(9 * k, 4, 7, 1, .8, .8), [0, 21, 1.2]); B.both('torso', 'M', () => hose([[2.5, 8, -5.5 * k], [5, 9.5, -7.4 * k], [7, 8, -5]], .4), [0, 0, 0]);
-  // reactor pack, exhausts
-  B.add('torso', 'M', cbox(13 * k, 13, 6, 1, .85, .8), [0, 14, 8.4 * k]).add('torso', 'B', cbox(6 * k, 14, 3.4, .8, .8), [0, 14.5, 11 * k]); B.both('torso', 'M', () => cy(2.4 * k, 3 * k, 7, 16), [4.8 * k, 10, 11 * k], [-.5, 0, 0]); B.both('torso', 'T', () => cy(2.3 * k, 2.3 * k, .3, 16), [4.8 * k, 6.7, 12.9 * k], [-.5, 0, 0]); B.both('torso', 'S', () => cy(.7, .9, 9, 10), [2.2 * k, 23, 10 * k], [.25, 0, .1]); B.greeble('torso', 'M', 8, 26, [0, 14, 11.4 * k], [13 * k, 11, 1], 2);
-  // shoulder racks: missiles and floodlights
-  B.both('torso', 'B', () => cbox(6.4 * k, 5, 7.5, .6), [10.5 * k, 23.4, 3]); B.both('torso', 'M', () => cbox(5.8 * k, 4.4, .6, .2), [10.5 * k, 23.4, -.9]); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) B.add('torso', 'C', cy(.62, .62, .5, 10), [s * (10.5 * k + (i - 1) * 1.75 * k), 22.4 + j * 1.9, -1.2], [1.57, 0, 0]);
-  B.both('torso', 'L', () => cbox(1.6, .8, .3, .1), [10 * k, 20.3, -4.9 * k]);
-  // head
-  B.add('head', 'M', cy(2.2, 2.8, 4, 12), [0, 1, 0]).add('head', 'A', cbox(5.4, 5.6, 6.4, 1, .75, .8), [0, 4.6, -.6]).add('head', 'B', cbox(3.6, 2.4, 2, .5, 1, 1, .7, .7), [0, 2.6, -3.6]).add('head', 'G', cbox(4.5, .9, .9, .2), [0, 4.9, -3.55]).add('head', 'A', cbox(5, 1.4, 3, .4, .8, .6), [0, 6.3, -2.5], [.25, 0, 0]).add('head', 'C', cbox(.7, 2.8, 5, .2, 1, .5), [0, 8, .2]); B.both('head', 'M', () => cbox(1, 3, 3.4, .3), [3, 4.4, 0]); B.both('head', 'S', () => cy(.08, .16, 6, 6), [3.2, 8, 1.2], [.2, 0, -.15]);
-  // arms
-  for (const s of ['L', 'R']) {
-    const m = s === 'L' ? -1 : 1, u = 'ua' + s, l = 'la' + s;
-    B.add(u, 'M', sph(3.5 * k, 16, 12)).add(u, 'M', cy(2.2 * k, 1.9 * k, 11, 14), [0, -6, 0]).shell(u, 'A', [9 * k, 8.6, 10 * k], { tx: .72, tz: .75, bx: 1.05, cell: 4.7, t: .85 }, [m * 1.6 * k, 1.4, 0], [0, 0, m * -.12]).add(u, 'C', cbox(1, 5, 7 * k, .3, 1, .7), [m * 6.3 * k, 1, 0], [0, 0, m * -.12]).add(u, 'B', cbox(8 * k, 1.4, 8.6 * k, .4), [m * 2.2 * k, 6, 0], [0, 0, m * -.12]).shell(u, 'B', [4.8 * k, 5.6, 4.8 * k], { cell: 5.5, t: .5, top: false }, [0, -7.4, 0]).add(u, 'H', hose([[1.8 * k, -1, 1.6], [2.3 * k, -5, 2], [1.4 * k, -11, 1.8]], .26)).add(u, 'S', cy(.5, .5, 8, 8), [2 * k, -6, 1.8 * k]).add(u, 'S', cy(.5, .5, 8, 8), [-2 * k, -6, 1.8 * k]);
-    B.add(l, 'M', cy(2.6 * k, 2.6 * k, 6.4 * k, 16), [0, 0, 0], [0, 0, 1.57]).shell(l, 'A', [6.4 * k, 12, 6.8 * k], { tx: .85, tz: .85, bx: 1.05, cell: 4.4, t: .7 }, [0, -7.4, 0]).shell(l, 'B', [7.6 * k, 4.6, 8 * k], { cell: 4.2, t: .6, top: false }, [0, -10.8, 0]).add(l, 'M', cy(1.5 * k, 1.8 * k, 14, 12), [0, -7, 0]).add(l, 'S', cy(.42, .42, 11, 8), [1.7 * k, -7, 1.5 * k]).add(l, 'S', cy(.42, .42, 11, 8), [-1.7 * k, -7, 1.5 * k]).add(l, 'S', cy(.42, .42, 11, 8), [0, -7, -2 * k]).add(l, 'H', hose([[1.2, -1, -1.8], [2.2 * k, -6, -1.4], [1, -13, -1.6]], .24)).add(l, 'Y', hose([[-1.2, -1, -1.8], [-2.2 * k, -7, -1.2], [-1, -13, -1.4]], .2)).add(l, 'C', cbox(7.35 * k, .8, 7.75 * k, .2), [0, -7.6, 0]).add(l, 'M', cbox(3, 9, 1.4, .3), [0, -6, 4 * k]);
-    // fist
-    B.add(l, 'M', cy(2, 2.3, 2.4, 12), [0, -14, 0]).add(l, 'M', cbox(5.6 * k, 4.6, 5 * k, .8), [0, -17, 0]); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 1.42 * k; B.add(l, 'B', cbox(1.28 * k, 2.6, 2.4 * k, .3), [x, -19.4, .9 * k]).add(l, 'M', cbox(1.2 * k, 2.2, 2.2 * k, .3), [x, -18.7, -2 * k]); } B.add(l, 'B', cbox(1.6, 3, 1.8, .4), [-m * 3.4 * k, -17, -1.2 * k], [0, 0, m * .3]);
-    B.greeble(l, 'M', 20 + m, 10, [0, -6, -3.6 * k], [4, 8, .6], 2);
-    if (s === 'R') { // main gun rides on top of the right forearm
-      const gz = 5.2 * k; if (sp.gun === 'cannon') { B.add(l, 'M', cbox(4.4, 9, 3.6, .6), [0, -6, gz]).add(l, 'S', cy(1.15, 1.3, 16, 14), [0, -16, gz]).add(l, 'M', cy(1.7, 1.7, 2.6, 14), [0, -23, gz]).add(l, 'C', cbox(4.7, 1, 3.9, .2), [0, -9, gz]); }
-      else if (sp.gun === 'rail') { B.add(l, 'M', cbox(5, 9, 4.4, .7), [0, -5, gz]); for (const a of [-1.2, 1.2]) B.add(l, 'S', cbox(1, 21, 2.4, .25), [a, -15, gz]); for (let i = 0; i < 6; i++) B.add(l, 'G', cbox(1.3, .5, 2.1, .1), [0, -8 - i * 2.8, gz]).add(l, 'M', cbox(4, .8, 3.2, .2), [0, -9.4 - i * 2.8, gz]); }
-      else { B.add(l, 'M', cy(2, 2, 7, 14), [0, -6, gz]); for (const a of [-1.4, 1.4]) for (let i = 0; i < 5; i++) B.add(l, 'S', cy(.32, .32, 12, 7), [a + Math.cos(i * 1.257) * .8, -14, gz + Math.sin(i * 1.257) * .8]); for (const y of [-10, -18.5]) B.add(l, 'M', cbox(5, .9, 2.6, .3), [0, y, gz]); }
-      B.add('blade', 'S', cbox(2.6, 27, .55, .2, 1, 1, .35, .6), [0, -13, 0]).add('blade', 'M', cbox(1.2, 25, 1, .2, 1, 1, .5, .6), [-.6, -12, 0]); for (let i = 0; i < 15; i++) B.add('blade', 'R', cbox(.9, 1, .7, .1), [1.35 - i * .055, -2 - i * 1.6, 0], [0, 0, .5]); n.blade.position.set(-m * -4.4 * k, -8, 0);
-    } else { B.add(l, 'M', cbox(3.6, 11, 3.4, .7), [0, -7, 5.1 * k]).add(l, 'S', cy(1.5, 1, 4, 12), [0, -14.5, 5.1 * k]).add(l, 'G', cy(.9, .9, .4, 12), [0, -16.6, 5.1 * k]); for (let i = 0; i < 4; i++) B.add(l, 'G', cbox(3.8, .4, 1.4, .1), [0, -4 - i * 2.2, 6 * k]); }
-  }
-  // legs: thigh 17 m, shin 17 m
-  for (const s of ['L', 'R']) {
-    const m = s === 'L' ? -1 : 1, t = 'th' + s, h = 'sh' + s, f = 'ft' + s;
-    B.add(t, 'M', cy(2.6 * k, 2.3 * k, 16, 14), [0, -8, 0]).shell(t, 'A', [7.2 * k, 11.5, 7.8 * k], { bx: .8, bz: .8, cell: 5, t: .85 }, [0, -6.6, -.4]).add(t, 'S', cy(.6, .6, 13, 8), [2.2 * k, -8, -1.8 * k]).add(t, 'S', cy(.6, .6, 13, 8), [-2.2 * k, -8, -1.8 * k]).add(t, 'H', hose([[2.6 * k, -2, 1], [3 * k, -7, 1.8], [2, -14, 1]], .32)).add(t, 'B', cbox(5 * k, 8, 1.4, .5, 1, 1, .7, 1), [0, -6.4, -4.2 * k]).add(t, 'C', cbox(1, 6, 5, .3), [m * 3.6 * k, -6, 0]); for (const a of [-1.6, 1.6]) B.add(t, 'S', cy(.55, .55, 10, 8), [a * k, -11, 3.1 * k], [.1, 0, 0]);
-    B.add(h, 'M', cy(3 * k, 3 * k, 7 * k, 18), [0, 0, 0], [0, 0, 1.57]).add(h, 'S', cy(1.4, 1.4, 7.6 * k, 12), [0, 0, 0], [0, 0, 1.57]).add(h, 'A', cbox(6.4 * k, 6.4, 3.4, 1, .7, .8), [0, .6, -3.7 * k], [-.1, 0, 0]).add(h, 'M', cy(2.2 * k, 2 * k, 16, 12), [0, -8, 0]).shell(h, 'A', [7.6 * k, 12.4, 8.4 * k], { tx: .82, tz: .8, bx: 1.08, cell: 5, t: .85, top: false }, [0, -9.6, .2]).add(h, 'S', cy(.55, .55, 13, 8), [2.1 * k, -9, -1.6 * k]).add(h, 'S', cy(.55, .55, 13, 8), [-2.1 * k, -9, -1.6 * k]).add(h, 'Y', hose([[-2.4 * k, -3, 1], [-2.9 * k, -8, 1.6], [-1.6, -15, 1]], .28)).add(h, 'B', cbox(5 * k, 9.4, 1.6, .5, .8, 1, 1, 1), [0, -9.8, -4.6 * k], [.06, 0, 0]).add(h, 'C', cbox(5.1 * k, .9, 1.8, .2), [0, -13, -4.8 * k]).add(h, 'M', cbox(4.6 * k, 8, 2, .5), [0, -8, 4.8 * k]); for (const a of [-1.2, 1.2]) B.add(h, 'M', cy(1, 1.3, 3, 10), [a * k, -12.4, 5.2 * k]).add(h, 'T', cy(.95, .95, .2, 10), [a * k, -14, 5.2 * k]); B.greeble(h, 'M', 30 + m, 10, [m * 4 * k, -8, 0], [.6, 9, 5], 0);
-    B.add(f, 'M', sph(2.5 * k, 14, 10)).add(f, 'A', cbox(8.4 * k, 3.6, 12, 1, .7, .6, 1, 1, 2), [0, -2.4, -1.6]).add(f, 'M', cbox(9 * k, 1.5, 13.6, .4), [0, -3.8, -1.4]).add(f, 'B', cbox(7 * k, 2.2, 3.4, .6, .8, .6), [0, -2.8, -8.3]).add(f, 'S', cy(.5, .5, 4, 8), [0, .4, 2.6], [.7, 0, 0]); for (const a of [-2.7, 0, 2.7]) B.add(f, 'M', cbox(2.2 * k, 1.8, 2.6, .4), [a * k, -3.6, -9.8]);
-  }
-  B.depth = plateDepth(uPl); for (const b in n) B.weld(b, mats, n[b]);
-  n.head.position.set(0, 22, -1.5); n.blade.visible = false; root.scale.setScalar(sp.scale);
-  const sh = 15.4 * k;
-  return { kind: 'mech', plates: B.plates, uPl, root, n, mats, sp, L1: 17, L2: 17, hipX: 7 * k, hipY: 36, ankle: 4.6, shoulder: V(sh, 17, 0), A1: 12, A2: 18, eye: V(0, 26.4, -7.4), rest: { L: V(-(sh - .5), 16.5, -24), R: V(sh - .5, 16.5, -24) }, height: 72, gunY: -23, gunZ: 5.2 * k, stance: 7.4 * k };
-}
-
 // ---- KAIJU. Skin is one displaced hull per bone; the glow lives under it.
 const KAIJU = {
-  mawler: { name: 'MAWLER', role: 'Category III · brawler', skin: [.16, .2, .21], belly: [.42, .38, .3], glow: 0x20d8ff, bulk: 1, scale: 1.02, hp: 2300, speed: 19, turn: 1.05, crest: 'blade', dmg: 1, atk: ['swipe', 'swipe', 'smash', 'charge', 'grab'] },
-  bilehorn: { name: 'BILEHORN', role: 'Category III · acid spitter', skin: [.26, .2, .12], belly: [.5, .42, .22], glow: 0xb4ff28, bulk: .9, scale: .96, hp: 1900, speed: 17, turn: 1.15, crest: 'horns', dmg: .85, atk: ['swipe', 'spit', 'spit', 'smash', 'grab'] },
-  tyrannus: { name: 'TYRANNUS', role: 'Category V · apex', skin: [.09, .085, .1], belly: [.25, .16, .15], glow: 0xff3a18, bulk: 1.18, scale: 1.4, hp: 5600, speed: 17, turn: .8, crest: 'crown', dmg: 1.5, atk: ['swipe', 'smash', 'breath', 'charge', 'breath', 'grab', 'tail', 'quake'] },
-  scarp: { name: 'SCARP', role: 'Category II · climber', skin: [.2, .15, .24], belly: [.45, .34, .4], glow: 0xb06aff, bulk: .78, scale: .76, hp: 1150, speed: 27, turn: 1.8, crest: 'fins', claws: 1, dmg: .7, brain: 'climb', atk: ['swipe', 'swipe', 'grab'] },
-  dredge: { name: 'DREDGE', role: 'Category III · burrower', skin: [.21, .17, .13], belly: [.4, .3, .2], glow: 0xffa020, bulk: 1.16, scale: .98, hp: 2000, speed: 14, turn: .95, crest: 'shovel', claws: 2, dmg: 1, brain: 'burrow', atk: ['swipe', 'smash', 'grab'] },
-  harrow: { name: 'HARROW', role: 'Category II · flyer', skin: [.14, .17, .22], belly: [.42, .3, .34], glow: 0xff4aa8, bulk: .7, scale: .72, hp: 950, speed: 20, turn: 1.6, crest: 'fins', wings: 1, dmg: .7, brain: 'fly', atk: ['swipe', 'spit'] }
+  mawler: { name: 'MAWLER', role: 'Category III · brawler', skin: [.16, .2, .21], belly: [.42, .38, .3], glow: 0x20d8ff, bulk: 1, scale: 1.02, hp: 3700, speed: 19, turn: 1.05, crest: 'blade', dmg: 1.15, atk: ['swipe', 'swipe', 'smash', 'charge', 'grab'] },
+  bilehorn: { name: 'BILEHORN', role: 'Category III · acid spitter', skin: [.26, .2, .12], belly: [.5, .42, .22], glow: 0xb4ff28, bulk: .9, scale: .96, hp: 2900, speed: 17, turn: 1.15, crest: 'horns', dmg: 0.8, atk: ['swipe', 'spit', 'spit', 'smash', 'grab'] },
+  tyrannus: { name: 'TYRANNUS', role: 'Category V · apex', skin: [.09, .085, .1], belly: [.25, .16, .15], glow: 0xff3a18, bulk: 1.18, scale: 1.4, hp: 9800, speed: 17, turn: .8, crest: 'crown', dmg: 1.5, atk: ['swipe', 'smash', 'breath', 'charge', 'breath', 'grab', 'tail', 'quake'] },
+  scarp: { name: 'SCARP', role: 'Category II · climber', skin: [.2, .15, .24], belly: [.45, .34, .4], glow: 0xb06aff, bulk: .78, scale: .76, hp: 2100, speed: 27, turn: 1.8, crest: 'fins', claws: 1, dmg: 1.0, brain: 'climb', atk: ['swipe', 'swipe', 'grab'] },
+  dredge: { name: 'DREDGE', role: 'Category III · burrower', skin: [.21, .17, .13], belly: [.4, .3, .2], glow: 0xffa020, bulk: 1.16, scale: .98, hp: 3000, speed: 14, turn: .95, crest: 'shovel', claws: 2, dmg: 1.1, brain: 'burrow', atk: ['swipe', 'smash', 'grab'] },
+  harrow: { name: 'HARROW', role: 'Category II · flyer', skin: [.14, .17, .22], belly: [.42, .3, .34], glow: 0xff4aa8, bulk: .7, scale: .72, hp: 1900, speed: 20, turn: 1.6, crest: 'fins', wings: 1, dmg: 0.7, brain: 'fly', atk: ['swipe', 'spit'] }
 };
 function hull(rings, seg = 26, amp = .5, seed = 1) {   // rings: [x,y,z, rx, ry(back/forth), tilt]
   const pts = [], sub = 5, R = []; for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < sub; j++) { const t = j / sub, a = rings[Math.max(0, i - 1)], b = rings[i], c = rings[i + 1], d = rings[Math.min(rings.length - 1, i + 2)]; R.push(b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); } R.push(rings[rings.length - 1]);
@@ -252,6 +197,7 @@ class Gait {
 }
 function stomp(u, p, w) {
   const s = u.sc; if (p.y < -2) { splash(_p.set(p.x, -4, p.z).clone(), 1.6 * w); S.step(p, .7 * w); shakeAt(p, .1, 130); return; }
+  if (u === G.player && u.gait.limp > .15) { const f = u.gait.f[u.gait.bad < 0 ? 0 : 1], L_ = u.gait.limp; if (Math.abs(f.p.x - p.x) + Math.abs(f.p.z - p.z) < 1) { cb.vr += u.gait.bad * -1.5 * L_; cb.vp += -.7 * L_; cockpitKick(0, -.75 * L_, .2 * u.gait.bad * L_); S.creak(u.bone('hip')); if (Math.random() < L_) cockSparks(3); } }
   S.step(p, w * (u === G.player ? .85 : 1.15)); decal(p.x, p.z, 19 * s); dustRing(p, .55 * w * s); crushStreet(p, 8 * s); if (u === G.player) { addTrauma(.085 * w); cockpitKick(0, -.42 * w, .1 * w * (u.gait.sway > 0 ? 1 : -1)); } else shakeAt(p, .3 * w * s, 190);
   for (let i = 0; i < 5; i++) addDebris({ x: p.x + rnd(-7, 7), y: .6, z: p.z + rnd(-7, 7) }, V(rnd(-9, 9), rnd(6, 16), rnd(-9, 9)), rnd(.5, 1.4), .16);
 }

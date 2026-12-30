@@ -9,8 +9,8 @@ async function loadPeer() { if (window.Peer) return; await new Promise((ok, no) 
 async function iceList() { const stun = [{ urls: 'stun:stun.l.google.com:19302' }]; try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); const r = await fetch(`https://${NET_RELAY.app}.metered.live/api/v1/turn/credentials?apiKey=${NET_RELAY.key}`, { signal: c.signal }), l = await r.json(), t = l.filter(s => /^turns?:/.test(String([].concat(s.urls)[0]))); return stun.concat([t[0], t.find(s => /^turns:/.test(String([].concat(s.urls)[0])))].filter((x, i, a) => x && a.indexOf(x) === i)); } catch (e) { return stun; } }
 async function openPeer(id) { await loadPeer(); const o = Object.assign({ config: { iceServers: await iceList() } }, window.__peerOpts || {}); return new Promise((ok, no) => { const p = new window.Peer(id, o); const t = setTimeout(() => { p.destroy(); no(new Error('timeout')); }, 14000); p.on('open', () => { clearTimeout(t); ok(p); }); p.on('error', e => { clearTimeout(t); no(e); }); p._k = setInterval(() => { if (p.disconnected && !p.destroyed) try { p.reconnect(); } catch (e) { } }, 3000); }); }
 const post = (c, m) => { try { if (c.open) c.send(m); } catch (e) { } };
-const myInfo = () => ({ n: cleanName(settings.name), m: settings.mech, p: save.paint });
-const goodInfo = i => ({ n: cleanName(i?.n), m: ['vanguard', 'bulwark', 'striker'].includes(i?.m) ? i.m : 'vanguard', p: PAINTS[i?.p] ? +i.p : 0 });
+const myInfo = () => ({ n: cleanName(settings.name), m: settings.mech, p: save.paint, g: save.gun || CHASSIS[settings.mech].gun, l: save.left });
+const goodInfo = i => ({ n: cleanName(i?.n), m: ['vanguard', 'bulwark', 'striker'].includes(i?.m) ? i.m : 'vanguard', p: PAINTS[i?.p] ? +i.p : 0, g: typeof i?.g === 'string' && Object.hasOwn(ARMS, i.g) ? i.g : 'cannon', l: typeof i?.l === 'string' && Object.hasOwn(LEFTS, i.l) ? i.l : 'lance' });
 
 async function hostOnline() {
   if (onClaude()) return netMsg('Online play cannot run inside Claude. Open the copy on your own web page.'); netMsg('Opening a match…'); $('hostGo').disabled = true;
@@ -41,7 +41,7 @@ const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 // a single message must stay under 16 KB
 function takeEvents() { const L = []; let z = 0; while (Net.out.length && L.length < 60) { const s = JSON.stringify(Net.out[0]).length; if (L.length && z + s > 11000) break; z += s; L.push(Net.out.shift()); } return L; }
 function netTick(dt) {
-  if (!Net.on || !G.player) return; Net.t += dt; if (Net.t < .05) return; Net.t = 0; const p = G.player, P = p.parts, a = p.act; const s = { t: 's', i: Net.id, d: [r1(p.pos.x), r1(p.pos.y), r1(p.pos.z), r1(p.vel.x), r1(p.vel.z), r2(p.yaw), r2(p.tyaw), r2(p.pitch), (p.grounded ? 1 : 0) | (p.block > 0 ? 2 : 0) | (p.lance ? 4 : 0) | (p.held ? 8 : 0) | (p.dead ? 16 : 0) | (p.jets > 0 ? 32 : 0) | (p.stag > 0 ? 64 : 0) | (p.shut > 0 ? 128 : 0), ...['hd', 'ct', 'la', 'ra', 'll', 'rl'].map(k => Math.round(clamp(P[k].hp / P[k].max, 0, 1) * 100)), r1(p.vy), ...(p.aim ? [r1(p.aim.x), r1(p.aim.y), r1(p.aim.z)] : [0, 0, 0])] };
+  if (!Net.on || !G.player) return; Net.t += dt; if (Net.t < .05) return; Net.t = 0; const p = G.player, P = p.parts, a = p.act; const s = { t: 's', i: Net.id, d: [r1(p.pos.x), r1(p.pos.y), r1(p.pos.z), r1(p.vel.x), r1(p.vel.z), r2(p.yaw), r2(p.tyaw), r2(p.pitch), (p.grounded ? 1 : 0) | (p.block > 0 || p.shUp ? 2 : 0) | (p.lance ? 4 : 0) | (p.held ? 8 : 0) | (p.dead ? 16 : 0) | (p.jets > 0 ? 32 : 0) | (p.stag > 0 ? 64 : 0) | (p.shut > 0 ? 128 : 0), ...['hd', 'ct', 'la', 'ra', 'll', 'rl'].map(k => Math.round(clamp(P[k].hp / P[k].max, 0, 1) * 100)), r1(p.vy), ...(p.aim ? [r1(p.aim.x), r1(p.aim.y), r1(p.aim.z)] : [0, 0, 0])] };
   if (Net.dead.length) while (Net.dead.length) Net.out.push(['k', Net.dead.splice(0, 400)]); const e = Net.out.length ? { t: 'e', i: Net.id, e: takeEvents() } : null, to = Net.host ? [...Net.conns.values()] : [Net.hostConn]; for (const c of to) if (c) { if ((c.dataChannel?.bufferedAmount || 0) < 60000) post(c, s); if (e) post(c, e); }
   if (Net.host) for (const c of [...Net.conns.values()]) if (c.seen && performance.now() - c.seen > 20000) { try { c.close(); } catch (x) { } dropMate(c); }
 }
@@ -50,13 +50,13 @@ function handle(d) {
 }
 function mate(i, v) { let u = Net.mates.get(i); const dead = num(v[8], 0, 255) & 16; if ((!u || u.dead || u.gone) && !dead) { const f = Net.info[i]; u = new Remote(f, num(v[0], -500, 500), num(v[2], -700, 500), i); Net.mates.set(i, u); if (!G.target || G.target.dead) G.target = u; } return u; }
 class Remote extends Unit {
-  constructor(f, x, z, id) { super(f.m, x, z, 0, 1, paintOf(CHASSIS[f.m], f.p)); this.remote = true; this.nid = id; this.name = f.n; this.dmg = this.sp.bulk ** .8; this.heat = 0; }
+  constructor(f, x, z, id) { super(f.m, x, z, 0, 1, { ...paintOf(CHASSIS[f.m], f.p), gun: f.g, left: f.l }); this.remote = true; this.nid = id; this.name = f.n; this.dmg = this.sp.bulk ** .8; this.heat = 0; }
   think(dt) {
     const s = this.snap; if (!s) return; const v = s.v, age = Math.min(.3, (performance.now() - s.at) / 1000), fl = num(v[8], 0, 255), vx = num(v[3], -80, 80), vz = num(v[4], -80, 80), tx = num(v[0], -500, 500) + vx * age, tz = num(v[2], -700, 500) + vz * age, d = Math.hypot(tx - this.pos.x, tz - this.pos.z), k = 1 - Math.exp(-(d > 30 ? 30 : 7) * dt); this.vel.set(vx, 0, vz); this.pos.x = lerp(this.pos.x, tx, k); this.pos.z = lerp(this.pos.z, tz, k); this.yaw = wrap(this.yaw + wrap(num(v[5], -7, 7) - this.yaw) * (1 - Math.exp(-12 * dt))); this.tyaw = wrap(this.tyaw + wrap(num(v[6], -7, 7) - this.tyaw) * (1 - Math.exp(-14 * dt))); this.pitch = damp(this.pitch, num(v[7], -.8, .8), 14, dt);
     const y = num(v[1], -30, 400), up = !(fl & 1); if (up) { this.grounded = false; this.pos.y = damp(this.pos.y, y, 14, dt); this.vy = num(v[15], -120, 60); } else if (!this.grounded && this.pos.y - y < 6) { this.pos.y = y; const w = -this.vy; this.grounded = true; this.vy = 0; this.land(clamp(w, 10, 60)); }
     this.block = fl & 2 ? 1 : 0; this.jets = fl & 32 ? 1 : 0; if (fl & 64) this.stagV = 1; ['hd', 'ct', 'la', 'ra', 'll', 'rl'].forEach((q, j) => { const P = this.parts[q]; P.hp = num(v[9 + j], 0, 100) / 100 * P.max; if (q === 'ct') P.hp = Math.max(1, P.hp); if (P.hp <= 0 && !P.gone) breakPart(this, P, q, null, null); }); this.aim = V(num(v[16], -2500, 2500), num(v[17], -100, 1500), num(v[18], -2500, 2500));
     if (fl & 8 && !this.held) { const b = addGirder(this.chest()); takeHoldQuiet(this, b); } else if (!(fl & 8) && this.held && this.act?.type !== 'throw') { const b = this.held; this.held = null; killBit(b); } if (this.held) { const b = this.held; if (this.act?.type !== 'bat') b.tilt = damp(b.tilt, 1.05, 6, dt); b.m.rotation.set(-b.tilt - Math.PI, 0, 0); b.m.position.set(0, -17.5 - Math.cos(b.tilt) * b.len * .3, Math.sin(b.tilt) * b.len * .3); }
-    if (fl & 4 && !this.parts.la.gone) { this.aiming = 1; const m = this.bone('laL', 0, -17, 5.1 * this.sp.bulk), D = V().subVectors(this.aim, m).normalize(); this.ray(m, D, 650, 0, 520 * dt, 4.5, 'lance'); lanceFx(this, m, this.rayEnd, dt); }
+    if (fl & 4 && !this.parts.la.gone) { this.aiming = 1; const m = this.bone('laL', 0, -17, this.rig.gunZ), D = V().subVectors(this.aim, m).normalize(); this.ray(m, D, 650, 0, 520 * dt, 4.5, 'lance'); lanceFx(this, m, this.rayEnd, dt); }
     if (this.jets) for (const s of [-1, 1]) part(glowP, this.bone('torso', s * 4.8 * this.sp.bulk, 5, 14), V(rnd(-3, 3), -45, rnd(-3, 3)), { life: .25, s: 2.4, grow: 3, r: 1.4, g: 2, b: 3.4 });
   }
 }
@@ -65,7 +65,7 @@ function takeHoldQuiet(u, b) { const s = !u.parts.ra.gone ? 'R' : 'L'; u.held = 
 function netHurt(u, part_, dmg, p, dir, src, kind) {
   if (Net.apply) return false; if (u.remote) { if (src === G.player) { const v = src.act?.v; netSend(['hit', u.nid, part_, Math.round(dmg * 6) / 10, r1(p?.x || 0), r1(p?.y || 0), r1(p?.z || 0), r2(dir?.x || 0), r2(dir?.y || 0), r2(dir?.z || 0), kind || '', v || '']); u.hitF = 1; G.hitMark = 1; G.hitCrit = part_ === 'hd'; if (p) G.hitBare = u.hitPlates(part_, p, MELEE.has(kind) ? 9 : 5, dmg, dir); G.core = Math.min(1, (G.core || 0) + (kind === 'core' ? 0 : dmg / 2600)); } return true; } return !!src?.remote;
 }
-const HKIND = new Set(['shell', 'rail', 'missile', 'lance', 'core', 'punch', 'blade', 'bat', 'throw', 'slam']);
+const HKIND = new Set(['shell', 'rail', 'missile', 'lance', 'core', 'punch', 'blade', 'bat', 'throw', 'slam', 'flame']);
 function netEvent(i, e) {
   const u = Net.mates.get(i), P = G.player; switch (e[0]) {
     case 'act': { if (!u || u.dead) return; const t = ['hook', 'blade', 'bat', 'throw', 'core'].includes(e[1]) ? e[1] : null; if (!t) return; const v = Object.hasOwn(PUNCH, e[3]) ? e[3] : 'jab'; if (t === 'hook' && u.act?.type === 'hook' && !u.act.go && v === 'hay') { u.act.v = 'hay'; u.act.t = -.55; return; } u.start(t, { s: e[2] === 'L' ? 'L' : 'R', v }); u.act.v = t === 'hook' ? v : undefined; break; }

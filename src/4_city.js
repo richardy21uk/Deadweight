@@ -117,7 +117,8 @@ function signAtlas() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
-function buildCity(map) {
+const PROP_R = { ac: 520, para: 640, jag: 420, rubble: 460, balc: 430, fesc: 430, wac: 320, band: 560 };
+function buildCity(map) { cullers.length = 0;
   if (city.root) { scene.remove(city.root); city.root.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); }
   const R = rng(map.seed), root = city.root = new THREE.Group(); scene.add(root); grid = new Int32Array(N * NY * N).fill(-1);
   city.map = map; city.b = []; city.dirty = new Set(); city.falling = []; city.loose = []; city.budget = 0; cityU.uLit.value = map.lit;
@@ -162,7 +163,7 @@ function hideChunk(i) { const C = city.C, m = city.sec[C.sec[i]]; if (C.slot[i] 
 // ---- rooftop kit, parapets, neon signs, torn slabs: all pinned to a chunk and lost with it
 const propKinds = {};
 function buildProps(map, R, root) {
-  const mk = (name, geo, cap, mat = vcMat) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); propKinds[name] = m; };
+  const mk = (name, geo, cap, mat = vcMat) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); propKinds[name] = m; if (PROP_R[name]) farCull(m, PROP_R[name]); };
   const G1 = (...a) => mergeGeometries(a);
   mk('ac', G1(colGeo(box(3, 1.6, 2, -1.6, .8, 0), .5, .5, .5), colGeo(cyl(.7, .7, .3, -2.2, 1.75, 0), .12, .12, .13), colGeo(cyl(.7, .7, .3, -.9, 1.75, 0), .12, .12, .13), colGeo(box(2, 2.4, 2.4, 2, 1.2, 1), .42, .42, .4), colGeo(box(.5, .5, 6, .4, .35, 0), .3, .3, .32), colGeo(box(1.4, 1, 1.4, 1.8, .5, -2.2), .36, .37, .4)), 2600);
   mk('tank', G1(colGeo(cyl(2.1, 2.1, 4, 0, 5, 0, 14), .34, .22, .15), colGeo(new THREE.ConeGeometry(2.4, 1.4, 14).translate(0, 7.6, 0), .2, .17, .15), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => colGeo(box(.25, 3, .25, a * 1.4, 1.5, b * 1.4), .15, .15, .16))), 260);
@@ -225,7 +226,7 @@ function blast(p, r, dmg, dir = null, pw = 1) {
 }
 function settle(b) {        // what is still held up?
   const C = city.C; if (b.alive <= 0) return;
-  let fail = -1; for (let y = 0; y < b.h - 1; y++) { if (!b.orig[y] || !b.orig[y + 1]) continue; if (b.lv[y] / b.orig[y] < .45 && b.lv[y + 1] > 0) { let above = 0; for (let k = y + 1; k < b.h; k++) above += b.lv[k]; if (above > b.lv[y] * 1.2) { fail = y; break; } } }
+  let fail = -1; for (let y = 0; y < b.h - 1; y++) { if (!b.orig[y] || !b.orig[y + 1]) continue; if (b.lv[y] / b.orig[y] < (b.site ? .24 : .45) && b.lv[y + 1] > 0) { let above = 0; for (let k = y + 1; k < b.h; k++) above += b.lv[k]; if (above > b.lv[y] * 1.2) { fail = y; break; } } }
   const seen = new Uint8Array(b.last - b.first), q = []; for (let i = b.first; i < b.last; i++) if (C.alive[i] && C.y[i] === 0) { seen[i - b.first] = 1; q.push(i); }
   const flood = (q, cap) => { while (q.length) { const i = q.pop(); cap?.push(i); for (const d of NB) { const x = C.x[i] + d[0], y = C.y[i] + d[1], z = C.z[i] + d[2]; if (y < 0 || y >= NY || x < 0 || z < 0 || x >= N || z >= N) continue; const o = grid[gi(x, y, z)]; if (o < 0 || C.b[o] !== b.id || seen[o - b.first] || (!cap && fail >= 0 && y > fail)) continue; seen[o - b.first] = 1; q.push(o); } } };
   flood(q, null); for (let i = b.first; i < b.last; i++) if (C.alive[i] && !seen[i - b.first]) { seen[i - b.first] = 1; const part_ = []; flood([i], part_); dropSection(b, part_, fail); }
@@ -251,7 +252,7 @@ function updateFalling(dt) {
     for (const it of f.items) {
       w.copy(it.p).applyQuaternion(q); w.x += f.x; w.y += f.y; w.z += f.z; let dead = w.y < footH(w.x, w.z) + 3.2; let o = -1;
       if (!dead && f.t > .15) { o = chunkAt(w.x, w.y, w.z); if (o >= 0) { damageChunk(o, 30 + sp * 3.2, _ax.set(0, -.3, 0), 1); dead = true; } }
-      if (!dead) for (const u of G.units) if (!u.gone && w.y < u.pos.y + u.height * .95 && Math.hypot(w.x - u.pos.x, w.z - u.pos.z) < u.radius + 5) { dead = true; if (!u.dead && !u.remote) hurtUnit(u, Math.random() < .5 ? 'ct' : pick(['la', 'ra']), 9, w.clone(), null, null, 'rubble'); if (u === G.player) addTrauma(.12); break; }
+      if (!dead) for (const u of G.units) if (!u.gone && w.y < u.pos.y + u.height * .95 && Math.hypot(w.x - u.pos.x, w.z - u.pos.z) < u.radius + 5) { dead = true; if (!u.dead && !u.remote) hurtUnit(u, Math.random() < .5 ? 'ct' : pick(['la', 'ra']), u === G.player ? 3 : 9, w.clone(), null, null, 'rubble'); if (u === G.player) addTrauma(.12); break; }
       if (dead) { if (it.s >= 0 && Math.random() < .34) addHunk(F, it.s, w, q, V(rnd(-7, 7) + f.ax.z * -sp * .3 * -1, rnd(0, 7), rnd(-7, 7) - f.ax.x * sp * .3)); if (it.s >= 0) { F.setMatrixAt(it.s, _m4.makeScale(0, 0, 0)); F.free.push(it.s); } const p = w.clone(); if (city.budget < 40) { wreck(p, null, 1.2, it.st); if (w.y < 9) { dust(p, 4, 1, 5); if (Math.random() < .5) rubble(p.x, p.z, it.st); if (Math.random() < .2) decal(p.x, p.z, rnd(14, 26), true); crushStreet(p, 7); } } if (city.budget < 6) shakeAt(p, .16, 230); continue; }
       if (it.s >= 0) F.setMatrixAt(it.s, _m4.compose(w, q, _s.setScalar(1))); f.items[n++] = it;
     }

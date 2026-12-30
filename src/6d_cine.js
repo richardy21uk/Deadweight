@@ -34,7 +34,7 @@ addEventListener('keydown', e => { if (!binding) return; e.preventDefault(); e.s
 const near = d => G.units.some(u => u !== G.player && !u.dead && reachTo(G.player, u) - (u.isK ? 27 * u.sc : 20) < d);
 const HINTS = [
   ['move', () => `${K('KeyW')} ${K('KeyA')} ${K('KeyS')} ${K('KeyD')}  WALK`, p => p.grounded && G.time > 4.5, p => Math.hypot(p.vel.x, p.vel.z) > 12],
-  ['shoot', () => pad.used ? 'RT  MAIN GUN     LT  PLASMA LANCE' : 'LEFT CLICK  MAIN GUN     RIGHT CLICK  PLASMA LANCE', p => p.seenMove && G.time > 8, p => p.lance && (p.shotAny = true) || p.shotAny],
+  ['shoot', () => pad.used ? 'RT  MAIN GUN     LT  PLASMA LANCE' : `LEFT CLICK  MAIN GUN     RIGHT CLICK  ${LEFTS[G.player.sp.left][3]}`, p => p.seenMove && G.time > 8, p => p.shotAny],
   ['punch', () => `${K('KeyF')}  JAB, CROSS, UPPERCUT     HOLD  HAYMAKER`, () => near(50), p => p.fired_hook > 2],
   ['block', () => `${K('KeyX')}  BLOCK     RAISE IT LATE TO PARRY`, () => G.units.some(u => u !== G.player && !u.dead && strikeIn(u) !== null && reachTo(u, G.player) < 100), p => p.blockT > .4 && p.block],
   ['grab', () => `${K('KeyG')}  GRAPPLE WHEN YOU ARE IN CLOSE`, p => p.fired_hook > 4 && canClinch(p), p => p.act?.type === 'clinch'],
