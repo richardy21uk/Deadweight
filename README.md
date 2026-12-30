@@ -23,9 +23,12 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `3_fx.js`, `3b_blast.js` | Particles, debris, beams, fireballs, arcs, shockwaves |
 | `4_city.js`, `4b_fine.js` | Cities, collapse, fine damage, rubble |
 | `4c_sky.js` | Sun, moon, sky, time of day, weather |
+| `4d_street.js` | Vehicles, emergency services, people, trees, street furniture |
 | `5_rigs.js` | Mech and kaiju models, walk cycle |
 | `6_units.js`, `6b_melee.js`, `6c_salvage.js` | Weapons, AI, melee, workshop |
 | `6d_cine.js` | Entrances, finisher camera, difficulty, key bindings, prompts |
+| `6e_body.js` | Movement that adapts to buildings, hand contact, stumbles, wall impacts |
+| `6f_foes.js` | Climber, burrower, flyer, mech squad tactics, boss phases |
 | `7_cockpit.js`, `7c_net.js` | Cockpit and HUD, online play |
 | `8_game.js` | Modes, waves, main loop |
 

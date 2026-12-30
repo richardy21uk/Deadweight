@@ -10,6 +10,8 @@ function gunLoops(c, loop, osc, nz) {
   loop('patter', g => ({ a: null, n: nz(n, 'lowpass', 5200, .4, g), m: nz(A.brown, 'lowpass', 240, .4, g) }));
   loop('gale', g => { const a = nz(A.noise, 'bandpass', 380, 2.2, g), b = nz(A.noise, 'bandpass', 760, 5, g), m = nz(A.brown, 'lowpass', 180, .5, g); lfo(a.frequency, .13, 170); lfo(b.frequency, .09, 260); lfo(b.frequency, .31, 120); return { x: a, y: b, m }; });
   loop('sizzle', g => { const t = c.createGain(); t.gain.value = .5; t.connect(g); lfo(t.gain, 37, .35); lfo(t.gain, 61, .3); nz(A.noise, 'bandpass', 5200, 1.1, t); nz(A.noise, 'bandpass', 2300, 3, t); return {}; });
+  loop('siren', g => { const l = lowpass(g, 1500), a = osc('sawtooth', 780, l, .5), b = osc('square', 783, l, .2); lfo(a.frequency, .32, 260); lfo(b.frequency, .32, 260); return {}; });
+  loop('crowd', g => { const t = c.createGain(); t.gain.value = .5; t.connect(g); lfo(t.gain, 2.3, .25); lfo(t.gain, 3.7, .2); for (const [f, q] of [[620, 5], [980, 6], [1450, 7], [2100, 6]]) { const n = nz(A.noise, 'bandpass', f, q, t); lfo(n.frequency, rnd(.4, 1.3), f * .18); } return {}; });
   loop('spin', g => ({ a: osc('sawtooth', 120, lowpass(g, 1500), .3), b: osc('triangle', 181, g, .35), n: nz(A.noise, 'bandpass', 1900, 4, g) }));
 }
 function gunSound() { if (!A.loops) return; const on = G.time - spin.t < .16 && G.state === 'play'; spin.v = clamp(spin.v + (on ? .12 : -.035), 0, 1); loopSet('spin', spin.v * .1, 70 + spin.v * 190); }

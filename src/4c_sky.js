@@ -16,14 +16,14 @@ const COND = {
   showers: { cov: .42, dk: .3, rain: .45, snow: 0, ash: 0, fog: 1.2, mist: .08, wind: .55, bolt: 0, sun: .8 },
   rain: { cov: .74, dk: .55, rain: .75, snow: 0, ash: 0, fog: 1.45, mist: .14, wind: .65, bolt: 0, sun: .5 },
   storm: { cov: .95, dk: .95, rain: 1.15, snow: 0, ash: 0, fog: 1.65, mist: .2, wind: 1.1, bolt: 1, sun: .42 },
-  fog: { cov: .5, dk: .2, rain: 0, snow: 0, ash: 0, fog: 4.4, mist: .55, wind: .1, bolt: 0, sun: .5 },
+  fog: { cov: .5, dk: .2, rain: 0, snow: 0, ash: 0, fog: 7.4, mist: .55, wind: .1, bolt: 0, sun: .5 },
   snow: { cov: .7, dk: .12, rain: 0, snow: 1, ash: 0, fog: 2, mist: .14, wind: .4, bolt: 0, sun: .6 },
   ash: { cov: .5, dk: .4, rain: 0, snow: 0, ash: 1, fog: 1.4, mist: .1, wind: .3, bolt: 0, sun: .95 }
 };
 const TIMES_UI = { map: 'City default', day: 'Day', dusk: 'Sunset', night: 'Moonlit night', cycle: 'Day and night cycle' };
 const WEATHER_UI = { auto: 'Changing', clear: 'Clear', cloudy: 'Cloudy', showers: 'Showers', rain: 'Rain', storm: 'Thunderstorm', fog: 'Fog', snow: 'Snow', ash: 'Falling ash' };
 const FORECAST = { harbour: ['showers', 'storm', 'cloudy', 'clear', 'rain', 'storm'], meridian: ['clear', 'cloudy', 'showers', 'storm', 'clear'], vostra: ['ash', 'fog', 'snow', 'cloudy', 'ash'] };
-const FRONT = { clear: 'Skies clearing.', cloudy: 'Cloud building.', showers: 'Showers moving in.', rain: 'Heavy rain inbound.', storm: 'Storm front inbound. Watch the lightning.', fog: 'Fog rolling in. Visibility dropping.', snow: 'Snow inbound.', ash: 'Ashfall detected.' };
+const FRONT = { clear: 'Skies clearing.', cloudy: 'Cloud building.', showers: 'Showers moving in.', rain: 'Heavy rain inbound.', storm: 'Storm front inbound. Watch the lightning.', fog: 'Fog rolling in. Lock range is dropping, for them too.', snow: 'Snow inbound. Watch your footing.', ash: 'Ashfall detected. Cooling will suffer.' };
 const col3 = (r, g, b) => new THREE.Color(r, g, b);
 const Wx = { rain: 0, snow: 0, ash: 0, wind: .3, push: 1, cov: .3, dk: 0, bolt: 0, wet: 0, lay: 0, dir: V(0, 1, 0), sd: V(0, 1, 0), md: V(0, 1, 0), lc: col3(1, 1, 1), fogC: col3(), top: col3(), hor: col3(), I: 1, H: 1, night: 0, seq: ['clear'], i: 0, hold: 60, t: 1, a: COND.clear, b: COND.clear, day: .3, off: V(), cl: new THREE.Vector2(), sunUp: 1, boltT: 6, boltD: V(0, .5, -1) };
 const TK = {}; for (const k in TIME) { const T = TIME[k], o = TK[k] = { ...T }; for (const c of ['top', 'hor', 'fog', 'oTop', 'oHor', 'oFog', 'c', 'hs', 'hg']) o[c] = new THREE.Color(T[c]); }
@@ -79,11 +79,11 @@ function timeNow() {   // colours, plus where the sun and moon are
   Wx.sunUp = e > -.05 ? 1 : 0; Wx.lk = Wx.sunUp ? smooth((e + .05) / .14) : smooth((-.05 - e) / .14); const lo = Math.cos(a) < 0 ? TK.dusk : TK.dawn; return e > .08 ? mixT(lo, TK.day, smooth((e - .12) / .4)) : mixT(TK.night, lo, smooth((e + .2) / .26));
 }
 function updateSky(dt) {
-  if (!city.map) return; const M = city.map, c = G.cam, u = skyMat.uniforms, play = G.state === 'play';
+  if (!city.map) return; weatherRules(); const M = city.map, c = G.cam, u = skyMat.uniforms, play = G.state === 'play';
   if (Wx.mode === 'cycle' && play) Wx.day = (Wx.day + dt / 540) % 1;
   if (play && Wx.seq.length > 1) { Wx.hold -= dt; if (Wx.hold < 0) { Wx.i = (Wx.i + 1) % Wx.seq.length; Wx.hold = rnd(70, 110); setCond(Wx.seq[Wx.i]); if (!G.player?.dead) say(FRONT[Wx.name]); } }
   Wx.t = Math.min(1, Wx.t + dt / 18); const k = smooth(Wx.t), A = Wx.a, B = Wx.b; for (const q of ['cov', 'dk', 'rain', 'snow', 'ash', 'mist', 'bolt']) Wx[q] = lerp(A[q], B[q], k); Wx.fogK = lerp(A.fog, B.fog, k); Wx.sunK = lerp(A.sun, B.sun, k); Wx.wind0 = lerp(A.wind, B.wind, k);
-  const gt = U.uTime.value; Wx.wind = Wx.wind0 * (.75 + .3 * Math.sin(gt * .37) + .25 * Math.sin(gt * .93 + 1)); Wx.push = .4 + Wx.wind * 2.4;
+  const gt = U.uTime.value; Wx.wind = Wx.wind0 * (.75 + .3 * Math.sin(gt * .37) + .25 * Math.sin(gt * .93 + 1)); Wx.push = .4 + Wx.wind * 2.4; U.uWindV.value = Wx.wind;
   { const t = wxTarget(Wx); t.wet = Math.max(t.wet, Wx.base * .55); Wx.wet += clamp(t.wet - Wx.wet, -.008 * dt, .05 * dt); Wx.lay += clamp(t.lay - Wx.lay, -.02 * dt, .022 * dt); }
   const T = timeNow(), g = clamp(Wx.cov ** 1.6 * .55 + Wx.dk * .55, 0, 1); Wx.top.copy(T.top).lerp(T.oTop, g); Wx.hor.copy(T.hor).lerp(T.oHor, g); Wx.fogC.copy(T.fog).lerp(T.oFog, g); Wx.lc.copy(T.c); Wx.night = T.night; Wx.dir.copy(Wx.sunUp ? Wx.sd : Wx.md); Wx.rays = T.rays;
   Wx.I = T.i * Math.pow(Wx.sunK, lerp(1.9, 1, T.night)) * Wx.lk; Wx.H = T.hi * (1 - .12 * Wx.dk);
@@ -91,12 +91,23 @@ function updateSky(dt) {
   u.cov.value = Wx.cov; u.dk.value = Wx.dk; u.sunC.value.copy(Wx.mode === 'cycle' && !Wx.sunUp ? TK.dusk.c : T.c); U.uNight.value = Math.max(T.night, .28 * Wx.dk); U.uWet.value = Wx.wet; U.uSnow.value = Wx.lay; U.uRain.value = Math.min(1, Wx.rain); U.uRimC.value.copy(Wx.hor).multiplyScalar(lerp(.5, 7, smooth((T.night - .5) * 2)));
   scene.fog.color.copy(Wx.fogC); scene.fog.density = Math.min(.0062, M.fd0 * Wx.fogK); { const s = smokeP.m.material.uniforms; s.fc.value.copy(Wx.fogC); s.fd.value = glowP.m.material.uniforms.fd.value = scene.fog.density; }
   const f = (G.player || { pos: V() }).pos, tx = Math.round(f.x / 6) * 6, tz = Math.round(f.z / 6) * 6; sun.target.position.set(tx, 20, tz); sun.position.copy(sun.target.position).addScaledVector(Wx.dir, 700);
-  U.uFlash.value = Math.max(0, U.uFlash.value - dt * 3.2); if (Wx.bolt > .3 && dt > 0) { Wx.boltT -= dt * Wx.bolt; if (Wx.boltT < 0) { Wx.boltT = rnd(4, 13); strike(play && Math.random() < .3); } }
+  U.uFlash.value = Math.max(0, U.uFlash.value - dt * 3.2); if (Wx.bolt > .3 && dt > 0) { Wx.boltT -= dt * Wx.bolt; if (Wx.boltT < 0) { Wx.boltT = rnd(4, 13); if (!play || !boltAt()) strike(play && Math.random() < .3); } }
   sun.color.copy(Wx.lc); sun.intensity = Wx.I * (1 + U.uFlash.value * 2.4); hemi.color.copy(T.hs); hemi.groundColor.copy(T.hg); hemi.intensity = Wx.H * (1 + U.uFlash.value * 1.6); renderer.toneMappingExposure = T.exp; scene.environmentIntensity = T.env; cockScene.environmentIntensity = T.env * .5; M.grade = T.grade; gradeFor(M); M.mistNow = Math.min(1.1, M.mist * .8 * lerp(1, .4, clamp((T.i * Wx.lk - 5) * 1.6, 0, 1) * (Wx.mode === 'map' ? 0 : 1)) + Wx.mist);
   if (rainM) { const r = rainM.material.uniforms; rainM.visible = Wx.rain > .01; r.k.value = Wx.rain; r.v.value.set(6 + 26 * Wx.wind, -98, 2 + 8 * Wx.wind); r.c.value.copy(Wx.hor).lerp(_c.setRGB(1, 1, 1), .25).multiplyScalar(lerp(1.1, 2, T.night)); const q = flakeM.material.uniforms, fl = Math.max(Wx.snow, Wx.ash * .75); flakeM.visible = fl > .01; q.k.value = fl; q.mx.value = Wx.ash / (Wx.ash + Wx.snow + .001); q.px.value = renderer.domElement.height; q.c.value.copy(Wx.hor).lerp(_c.setRGB(1, 1, 1), .5).multiplyScalar(lerp(1.15, .9, T.night) * (1 - .45 * q.mx.value)); }
   envT -= dt; if (envT <= 0) { const s = [Wx.top.r, Wx.top.g, Wx.hor.r, Wx.hor.g, Wx.hor.b, Wx.dir.x, Wx.dir.y, Wx.dir.z, Wx.cov, Wx.dk]; if (!envSig.length || s.some((v, i) => Math.abs(v - envSig[i]) > .035)) { envSig = s; bakeEnv(); } envT = 2.5; }
   if (play && dt > 0 && Wx.rain > .25 && every('spray', .05)) for (const w of G.units) if (!w.gone && w !== G.player && w.pos.distanceTo(c.position) < 260) { const h = pick(w.hits); if (h?.w) part(smokeP, { x: h.w.x + rnd(-3, 3), y: h.w.y + h.r * .9, z: h.w.z + rnd(-3, 3) }, { x: rnd(-3, 3) + Wx.wind * 5, y: rnd(1, 4), z: rnd(-3, 3) }, { life: .7, s: 1, grow: 3, a: .16 * Wx.rain, r: Wx.hor.r * 1.6, g: Wx.hor.g * 1.6, b: Wx.hor.b * 1.6, drag: 1, wind: 3 }); }
 }
+// what the weather does to the fight
+function weatherRules() {
+  const fogD = scene.fog ? scene.fog.density : .001; G.sight = clamp(1.15 / fogD - Wx.rain * 30, 150, 900); Wx.cool = 1 + Math.min(1, Wx.rain) * .25 + U.uSnow.value * .15 - Wx.ash * .2;
+  const n = []; if (G.sight < 480) n.push(`LOCK RANGE ${Math.round(G.sight / 10) * 10} M`); if (Wx.bolt > .4) n.push('LIGHTNING: STAY LOW'); if (U.uSnow.value > .3) n.push('ICE: LEGS SLOW, POOR GRIP'); if (Wx.cool > 1.08) n.push(`COOLING +${Math.round((Wx.cool - 1) * 100)}%`); else if (Wx.cool < .92) n.push(`ASH IN VENTS: COOLING ${Math.round((Wx.cool - 1) * 100)}%`); G.wxNote = n.slice(0, 2).join('     ');
+}
+// a bolt looks for the tallest thing about. In the air over the rooftops, that is you
+function boltAt() {
+  if (Net.on) return false; const L = G.units.filter(u => !u.dead && !u.under && (u.fly || u.perch || (!u.grounded && u.pos.y > 26) || Math.random() < .05)); if (!L.length || Math.random() < .35) return false; const u = pick(L), at = u.bone('head', 0, 6, 0), c = G.cam.position; zap(V(at.x + rnd(-90, 90), 520, at.z + rnd(-90, 90)), at, { w: .7, col: [3.4, 4.2, 6.5], dur: .34, jag: .16, n: 6, forks: 7 }); for (let i = 0; i < 3; i++) zap(at, u.bone(pick(['laL', 'laR', 'hip']), 0, -8, 0), { w: .16, dur: .4 }); U.uFlash.value = settings.flashes ? 1.3 : .2; Wx.boltD.set(at.x - c.x, 400, at.z - c.z).normalize(); lightAt(at, 0xbfd4ff, 12000, .4, 320); sparks(at, 40, [2.4, 3, 5], 60); setTimeout(() => G.state === 'play' && S.thunder(at.distanceTo(c)), 60);
+  if (u === G.player) { u.emp = 3.2; u.heat = Math.min(96, u.heat + 14); G.core = Math.min(1, (G.core || 0) + .35); addTrauma(.5); cockSparks(20); feed('LIGHTNING STRIKE: SYSTEMS DOWN, CORE CHARGED', true); } else { u.stag = Math.max(u.stag, 2); if (u === G.target || at.distanceTo(c) < 300) feed(u.name + ' STRUCK BY LIGHTNING', true); } empNear(at, 80, 1.6, u); return true;
+}
+function empNear(at, r, t, skip) { const p = G.player; for (const u of G.units) if (u !== skip && !u.dead && !u.under && Math.hypot(u.pos.x - at.x, u.pos.z - at.z) < r) { if (u === p) { u.emp = Math.max(u.emp || 0, t); cockSparks(8); say('Electrical surge.', true); } else if (!u.isK && !u.remote) u.stag = Math.max(u.stag, 1.1); } }
 // lightning: somewhere over the city, or onto the tallest thing nearby
 function strike(near) {
   const c = G.cam.position, fw = V(0, 0, -1).applyQuaternion(G.cam.quaternion), az = Math.atan2(fw.x, -fw.z) + rnd(-1.1, 1.1) * (Math.random() < .75 ? .75 : 2.4); let D = rnd(650, 2100), x, z, y = -4;
@@ -104,7 +115,7 @@ function strike(near) {
   if (!near) { x = c.x + Math.sin(az) * D; z = c.z - Math.cos(az) * D; }
   const fl = (settings.flashes ? 1 : .18) * (near ? 1.35 : clamp(1.25 - D / 2600, .4, 1)), topP = V(x + rnd(-140, 140), rnd(420, 560) + D * .12, z + rnd(-90, 90)), at = V(x, y, z); Wx.boltD.copy(topP).sub(c).normalize(); U.uFlash.value = fl;
   const go = () => { zap(topP, at, { w: near ? .5 : .3 + D * .00055, col: [3.4, 4.2, 6.5], dur: near ? .34 : .28, jag: .16, n: 6, forks: 7 }); }; go(); setTimeout(() => { if (G.state === 'play' || G.state === 'menu') { U.uFlash.value = fl * .9; go(); } }, 95);
-  if (near) { lightAt(at.clone().add(V(0, 8, 0)), 0xbfd4ff, 14000, .4, 420); explosion(at, 1.1); zap(at, at.clone().add(jit(18)), { w: .25, dur: .3 }); for (let i = 0; i < 12; i++) fire({ x: x + rnd(-4, 4), y: y + 1, z: z + rnd(-4, 4) }, 1.4); for (let i = 0; i < 8; i++) addDebris(at, V(rnd(-24, 24), rnd(8, 34), rnd(-24, 24)), rnd(.8, 2), .4); shakeAt(at, .5, 420); }
+  if (near) { empNear(at, 95, 1.7); lightAt(at.clone().add(V(0, 8, 0)), 0xbfd4ff, 14000, .4, 420); explosion(at, 1.1); zap(at, at.clone().add(jit(18)), { w: .25, dur: .3 }); for (let i = 0; i < 12; i++) fire({ x: x + rnd(-4, 4), y: y + 1, z: z + rnd(-4, 4) }, 1.4); for (let i = 0; i < 8; i++) addDebris(at, V(rnd(-24, 24), rnd(8, 34), rnd(-24, 24)), rnd(.8, 2), .4); shakeAt(at, .5, 420); }
   if (G.state === 'play') setTimeout(() => G.state === 'play' && S.thunder(D), Math.min(3800, D * (near ? .6 : 1.9)));
 }
 function weatherSound() { const p = G.state === 'play', br = typeof breach !== 'undefined' ? breach.v : 0, inn = !outside(); loopSet('rain', p ? Wx.rain * (.05 + br * .1 + (inn ? 0 : .05)) : 0); loopSet('patter', p && inn ? Wx.rain * .3 : 0); loopSet('gale', p ? clamp(Wx.wind - .25, 0, 1.2) * (.12 + br * .1) : 0); }

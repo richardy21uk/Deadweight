@@ -1,5 +1,5 @@
 // ============================================================ SALVAGE: earn it in fights, spend it in the workshop
-const SALV = { jackal: 60, warden: 110, goliath: 220, mawler: 120, bilehorn: 120, tyrannus: 420 };
+const SALV = { jackal: 60, warden: 110, goliath: 220, mawler: 120, bilehorn: 120, tyrannus: 420, scarp: 90, dredge: 150, harrow: 100 };
 const UPG = {
   armour: ['Core armour', 'Every section takes 10% more damage before it fails', .1], plates: ['Heavy plating', 'Armour plates hold on 25% longer', .25], melee: ['Servo fists', 'Punches, slams and the blade hit 10% harder', .1], gun: ['Main gun feed', 'Main gun does 12% more damage', .12], lance: ['Lance focus', 'Plasma lance does 15% more damage', .15], missiles: ['Missile racks', 'Two more missiles a volley, 8% faster reload', .08], cooling: ['Heat sinks', 'Heat drains 14% faster', .14], reactor: ['Reactor tuning', 'Core cannon charges 20% faster', .2], engine: ['Drive train', 'Walk 5% faster, turn 5% faster', .05]
 }, UCOST = [60, 120, 200, 310, 450];
