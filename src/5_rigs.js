@@ -10,7 +10,7 @@ function hose(pts, r) { const g = new THREE.TubeGeometry(new THREE.CatmullRomCur
 
 const PAINT_F = `varying vec3 vO,vON;uniform vec3 uA;uniform vec3 uRimC;uniform float uPanel,uWear,uHurtM,uHitM;vec3 pEm;float pRo,pMe;vec2 pB;`;
 function paint(color, { metal = .35, rough = .5, panel = 2.4, wear = .5, dry = false, plates = null } = {}) {
-  const u = { uPanel: { value: panel }, uWear: { value: wear }, uHurtM: { value: 0 }, uHitM: { value: 0 } }; if (dry) u.uWet = { value: 0 };
+  const u = { uPanel: { value: panel }, uWear: { value: wear }, uHurtM: { value: 0 }, uHitM: { value: 0 } }; if (dry) { u.uWet = { value: 0 }; u.uSnow = { value: 0 }; }
   if (plates) u.uPl = plates; const P_ = plates ? PLATE_V : { h: '', m: '' };
   const m = patchMat(new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough }), plates ? 'paintP' : 'paint', {
     vHead: 'varying vec3 vO,vON;' + P_.h, vMain: 'vO=position;vON=normal;' + P_.m, fHead: PAINT_F.replace('uniform vec3 uA;', '') + (plates ? 'flat varying vec4 vPl;' : ''),

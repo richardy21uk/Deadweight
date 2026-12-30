@@ -27,7 +27,7 @@ function initAudio() {
     loop('wind', g => ({ n: nz(A.noise, 'bandpass', 420, .9, g), m: nz(A.brown, 'lowpass', 300, .6, g) }));
     loop('jet', g => ({ n: nz(A.brown, 'lowpass', 900, 1, g), m: nz(A.noise, 'bandpass', 700, .7, g) }));
     loop('quake', g => ({ n: nz(A.brown, 'lowpass', 130, 1.5, g) }));
-    setVolumes(); loadVoice();
+    gunLoops(c, loop, osc, nz); setVolumes(); loadVoice();
   } catch (e) { A.ctx = null; }
 }
 function lowpass(out, f) { const l = A.ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = f; l.connect(out); return l; }
@@ -40,18 +40,18 @@ function spatial(p) {
   const right = V(1, 0, 0).applyQuaternion(G.cam.quaternion); return [1 / (1 + Math.pow(d / 90, 1.5)), clamp(dir.dot(right) * .8, -.8, .8), 1 / (1 + d / 260)];
 }
 function out(p, vol, rev = .4, dist = false) {
-  const c = A.ctx, [g, pan] = spatial(p), n = c.createGain(); n.gain.value = vol * g; const pn = c.createStereoPanner(); pn.pan.value = pan;
-  n.connect(pn); pn.connect(dist ? A.shaper : A.sfx); if (rev) { const r = c.createGain(); r.gain.value = rev; pn.connect(r); r.connect(A.rev); } return n;
+  const c = A.ctx, [g, pan] = spatial(p), n = c.createGain(); n.gain.value = vol * g * (A.k || 1); const pn = c.createStereoPanner(); pn.pan.value = pan;
+  if (p && g < .72) { const air = c.createBiquadFilter(); air.type = 'lowpass'; air.Q.value = .3; air.frequency.value = 600 + 15000 * Math.pow(g, 1.35); n.connect(air); air.connect(pn); } else n.connect(pn); pn.connect(dist ? A.shaper : A.sfx); if (rev) { const r = c.createGain(); r.gain.value = rev; pn.connect(r); r.connect(A.rev); } return n;
 }
 let voices = 0;
 function tone(p, { type = 'sine', f = 100, f2 = f, dur = .3, vol = .5, att = .003, rev = .3, delay = 0, lp = 0, dist = false }) {
-  if (!A.ctx || voices > 70) return; const c = A.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  if (!A.ctx || voices > 96) return; const c = A.ctx, t = c.currentTime + delay + (A.lag || 0), o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(8, f2), t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + att); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   let d = out(p, vol, rev, dist); if (lp) d = lowpass(d, lp); o.connect(g); g.connect(d); o.start(t); o.stop(t + dur + .02); voices++; o.onended = () => voices--;
 }
 function noise(p, { type = 'lowpass', f = 800, f2 = f, q = .8, dur = .4, vol = .5, att = .003, rev = .4, delay = 0, brown = false, dist = false }) {
-  if (!A.ctx || voices > 70) return; const c = A.ctx, t = c.currentTime + delay, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  if (!A.ctx || voices > 96) return; const c = A.ctx, t = c.currentTime + delay + (A.lag || 0), s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
   s.buffer = brown ? A.brown : A.noise; s.loop = true; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + att); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   s.connect(fl); fl.connect(g); g.connect(out(p, vol, rev, dist)); s.start(t, Math.random() * 2); s.stop(t + dur + .02); voices++; s.onended = () => voices--;

@@ -35,6 +35,8 @@ button:disabled{opacity:.45;cursor:default}button em{font-style:normal;font-size
 .pips{display:flex;gap:4px;margin:4px 0 2px}.pips i{height:7px;flex:1;background:#0b1015}.pips i.on{background:#ff7a26}.sw{display:flex;height:26px}.sw i{flex:1}.sw i:first-child{flex:2}
 .net{display:grid;grid-template-columns:1fr 1fr;gap:4px}input[type=text]{font:inherit;font-size:18px;min-height:44px;padding:8px 12px;border:0;border-radius:2px;background:#0b1015;color:#fff}input[type=text]:focus-visible{outline:3px solid #fff}.hot{background:#ff7a26;color:#160a02;justify-content:center}.hot:hover{background:#ff9550}#netMsg{min-height:26px;margin-top:8px;color:#ffb24a}#modes{grid-template-columns:repeat(4,minmax(0,1fr))}
 .two2{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}.two2 h2{margin-bottom:0}.binds{display:grid;grid-template-columns:1fr 1fr;gap:3px}.binds button{flex-direction:row;justify-content:space-between;align-items:center;min-height:36px;padding:5px 10px}.binds b{color:#ffb24a;font-size:16px}@media(max-width:800px){.two2{grid-template-columns:1fr}}
+select{font:inherit;font-weight:700;color:#e8eef2;background:#0b1015;border:0;border-radius:2px;min-height:36px;padding:4px 8px;flex:1}select:focus-visible{outline:3px solid #fff}.pick{display:flex;align-items:center;gap:10px;background:rgba(38,50,60,.82);padding:3px 4px 3px 12px;border-radius:2px}
+#go{position:sticky;bottom:8px;z-index:2}
 #diffs span{display:none}#diffs button{align-items:center}
 </style>
 </head>
@@ -46,6 +48,7 @@ button:disabled{opacity:.45;cursor:default}button em{font-style:normal;font-size
   <div id="foeRow"><h3>Opponent</h3><div id="foes" class="row"></div></div>
   <h3>Difficulty</h3><div id="diffs" class="row"></div>
   <h3>City</h3><div id="maps" class="row"></div>
+  <div class="net" style="margin-top:4px"><label class="pick">Time<select id="s_time"></select></label><label class="pick">Weather<select id="s_weather"></select></label></div>
   <h3>Mech</h3><div id="mechs" class="row"></div>
   <button id="go" class="go">Drop in</button>
   <div id="netRow" hidden><h3>Online</h3><div class="net"><input id="netName" type="text" maxlength="14" placeholder="Your name" aria-label="Your name"><button id="hostGo" class="hot"><b>Host a match</b></button><input id="netCode" type="text" maxlength="60" placeholder="dw-ab12cd" aria-label="Match code"><button id="joinGo" class="hot"><b>Join</b></button></div><p id="netMsg" role="status"></p></div>

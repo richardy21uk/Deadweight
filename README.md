@@ -19,9 +19,10 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `0_head.html` | Page, menus and styles |
 | `1_core.js` | Settings, renderer, input |
 | `1b_post.js` | Ambient shading, reflections, light shafts, mist, motion blur |
-| `2_audio.js`, `2b_sound.js` | Synthesised sound, music, announcer |
-| `3_fx.js` | Particles, debris, beams |
+| `2_audio.js`, `2b_sound.js`, `2c_guns.js` | Synthesised sound, music, announcer, guns and weather |
+| `3_fx.js`, `3b_blast.js` | Particles, debris, beams, fireballs, arcs, shockwaves |
 | `4_city.js`, `4b_fine.js` | Cities, collapse, fine damage, rubble |
+| `4c_sky.js` | Sun, moon, sky, time of day, weather |
 | `5_rigs.js` | Mech and kaiju models, walk cycle |
 | `6_units.js`, `6b_melee.js`, `6c_salvage.js` | Weapons, AI, melee, workshop |
 | `6d_cine.js` | Entrances, finisher camera, difficulty, key bindings, prompts |

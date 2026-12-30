@@ -41,7 +41,7 @@ class Particles {
     for (let i = 0; i < L.length; i++) { const o = L[i]; o.t += dt; if (o.t < o.life) L[n++] = o; } L.length = n;
     const cp = G.cam.position;
     for (const o of L) {
-      const k = Math.exp(-o.drag * dt); o.vx = o.vx * k + (o.wind || 0) * dt; o.vy = o.vy * k - o.grav * dt; o.vz *= k; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.rot += o.spin * dt;
+      const k = Math.exp(-o.drag * dt); o.vx = o.vx * k + (o.wind || 0) * Wx.push * dt; o.vy = o.vy * k - o.grav * dt; o.vz *= k; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.rot += o.spin * dt;
       if (o.y < .4 && o.streak && o.vy < 0) { o.vy *= -.35; o.y = .4; o.vx *= .6; o.vz *= .6; }
       if (!this.add) { const dx = o.x - cp.x, dy = o.y - cp.y, dz = o.z - cp.z; o.d = dx * dx + dy * dy + dz * dz; }
     }
@@ -67,10 +67,12 @@ function fire(p, s = 1) { part(glowP, p, jit(1.5, 9), { life: rnd(.4, .9), s: 2 
 function sparks(p, n = 10, col = [3, 1.7, .6], sp = 40, dir = null) { n *= Q().parts; for (let i = 0; i < n; i++) { const v = jit(sp, sp * .3); if (dir) v.addScaledVector(dir, sp * .8); part(glowP, p, v, { life: rnd(.3, 1.1), s: .28, a: 1.6, r: col[0], g: col[1], b: col[2], drag: .5, grav: 45, streak: .035, cool: .6 }); } }
 function flash(p, s, col = [3, 1.8, .8], life = .12) { const d = Math.hypot(p.x - G.cam.position.x, p.y - G.cam.position.y, p.z - G.cam.position.z), k0 = clamp(d / 70, .12, 1); let k = k0; s *= .4 + .6 * k; if (!settings.flashes) { k *= .3; life *= 1.5; } col = [col[0] * k, col[1] * k, col[2] * k]; part(glowP, p, V(), { life, s: s, grow: s * 2, a: 1.4, r: col[0], g: col[1], b: col[2] }); }
 function explosion(p, s = 1, col = null) {
-  const c = col || [3, 1.5, .5]; flash(p, 7 * s, [c[0] * 1.3, c[1] * 1.3, c[2] * 1.3], .16); lightAt(p, col ? new THREE.Color(c[0] / 3, c[1] / 3, c[2] / 3) : 0xffa050, 9000 * s, .5, 160 * s);
-  for (let i = 0; i < 9 * Q().parts; i++) part(glowP, p, jit(17 * s, 5), { life: rnd(.35, .8), s: rnd(2, 4.5) * s, grow: 5 * s, a: 1.5, r: c[0], g: c[1] * .8, b: c[2] * .6, cool: col ? .3 : 1, drag: 2.4 });
+  const c = col || [3, 1.5, .5]; flash(p, 4.4 * s, [c[0] * .8, c[1] * .8, c[2] * .8], .1); lightAt(p, col ? new THREE.Color(c[0] / 3, c[1] / 3, c[2] / 3) : 0xffa050, 9000 * s, .5, 160 * s);
+  const nf = s > 1 ? 5 : 3; for (let i = 0; i < nf; i++) { const o = jit(i ? 4.2 * s : .5); fireball({ x: p.x + o.x, y: p.y + o.y * .8, z: p.z + o.z }, (i ? rnd(3.4, 5.6) : 7) * s, rnd(.75, 1.25) * Math.sqrt(s) + .1, col, i * .035); } if (s > .7) shock(p, 34 * s, .5);
+  for (let i = 0; i < 5 * Q().parts; i++) part(glowP, p, jit(17 * s, 5), { life: rnd(.25, .5), s: rnd(2, 3.5) * s, grow: 5 * s, a: 1, r: c[0], g: c[1] * .8, b: c[2] * .6, cool: col ? .3 : 1, drag: 2.4 }); embers(p, 9 * s, s, c);
   for (let i = 0; i < 6 * Q().parts; i++) part(smokeP, p, jit(9 * s, 7), { life: rnd(2, 4.5), s: 3 * s, grow: 4 * s, a: .65, r: .14, g: .13, b: .13, drag: 1.4, fin: .1, grav: -1 });
   sparks(p, 14 * s, c, 55 * Math.sqrt(s)); S.boom(p, clamp(s, .5, 1.6)); shakeAt(p, .35 * s, 170 * s);
+  if (p.y < 14) dustRing(V(p.x, .5, p.z), .55 * s);
 }
 function shakeAt(p, amt, range = 150) { const d = p.distanceTo(G.cam.position); if (d < range) addTrauma(amt * (1 - d / range)); }
 function addTrauma(a) { G.trauma = Math.min(1.1, G.trauma + a); if (pad.on && a > .1) rumble(a, 180); }
@@ -111,7 +113,7 @@ function updateDebris(dt) {
     if (dirty) k.m.instanceMatrix.needsUpdate = true;
   }
 }
-function clearFx() { smokeP.list.length = glowP.list.length = 0; for (const k of debris.kinds) { k.list.length = 0; k.next = 0; k.m.count = 0; } for (let i = 0; i < decals.count; i++) decals.setMatrixAt(i, _m4.makeScale(0, 0, 0)); decals.instanceMatrix.needsUpdate = true; for (const l of lights) l.intensity = 0; for (const b of beams) { b.t = 0; b.visible = false; } }
+function clearFx() { smokeP.list.length = glowP.list.length = 0; for (const k of debris.kinds) { k.list.length = 0; k.next = 0; k.m.count = 0; } for (let i = 0; i < decals.count; i++) decals.setMatrixAt(i, _m4.makeScale(0, 0, 0)); decals.instanceMatrix.needsUpdate = true; for (const l of lights) l.intensity = 0; for (const b of beams) { b.t = 0; b.visible = false; } clearBlasts(); }
 function splash(p, s = 1) { for (let i = 0; i < 8 * s; i++) part(smokeP, p, jit(9 * s, 20 * s), { life: rnd(.8, 1.8), s: 2.4 * s, grow: 3 * s, a: .5, r: .6, g: .7, b: .75, drag: .6, grav: 22 }); }
 
 // ground decals: cracked footprints and scorch marks
@@ -129,12 +131,12 @@ function decal(x, z, s, scorch = false) { if (groundH(x, z) < -1 || rubH(x, z) >
 
 // energy beams
 const beams = []; {
-  const g = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).translate(0, .5, 0);
-  for (let i = 0; i < 14; i++) { const b = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color() }, a: { value: 1 }, t: U.uTime }, vertexShader: `varying vec3 n,v;varying float y;void main(){n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);v=normalize(-m.xyz);y=position.y;gl_Position=projectionMatrix*m;}`, fragmentShader: `uniform vec3 c;uniform float a,t;varying vec3 n,v;varying float y;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.6);float w=.85+.15*sin(y*180.-t*70.);gl_FragColor=vec4((c*f*2.6+vec3(1.)*pow(f,7.)*2.)*a*w,1.);}` })); b.visible = false; b.frustumCulled = false; b.renderOrder = 7; b.t = 0; fxRoot.add(b); beams.push(b); }
+  const g = new THREE.CylinderGeometry(1, 1, 1, 12, 90, true).translate(0, .5, 0);
+  for (let i = 0; i < 14; i++) { const b = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color() }, a: { value: 1 }, L: { value: 1 }, w: { value: 1 }, t: U.uTime }, vertexShader: `varying vec3 n,v;varying float y,g,nf;uniform float L,w,t;void main(){n=normalize(normalMatrix*normal);g=atan(position.x,position.z);vec3 q=position;float yl=q.y*L;q.xz*=.72+.28*sin(yl*.9-t*46.)*sin(yl*.23+t*19.)+.5*exp(-yl/(w*3.+.1))+.5*exp(-(L-yl)/(w*3.+.1));vec4 m=modelViewMatrix*vec4(q,1.);v=normalize(-m.xyz);y=yl;nf=mix(.16,1.,smoothstep(12.,110.,-m.z));gl_Position=projectionMatrix*m;}`, fragmentShader: NOISE + `uniform vec3 c;uniform float a,t,w;varying vec3 n,v;varying float y,g,nf;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.5);float s=y/(w+.3);float e=vn2(vec2(s*.55-t*34.,g*1.6))*.6+vn2(vec2(s*1.7-t*61.,g*3.+9.))*.4;float fi=smoothstep(.55,.72,vn2(vec2(s*.9-t*25.,g*2.2+t*5.)));gl_FragColor=vec4((c*(f*(.7+2.6*e)+fi*f*1.7)+vec3(1.)*pow(f,6.)*(1.+e))*a*nf,1.);}` })); b.visible = false; b.frustumCulled = false; b.renderOrder = 7; b.t = 0; fxRoot.add(b); beams.push(b); }
 }
-function beam(a, b, w, col, dur = .05, key = null) { let m = key && beams.find(x => x.key === key && x.visible) || beams.find(x => !x.visible); if (!m) return; m.key = key; m.visible = true; m.t = m.d = dur; m.position.copy(a); _p.subVectors(b, a); const L = _p.length(); m.quaternion.setFromUnitVectors(_ax.set(0, 1, 0), _p.normalize()); m.scale.set(w, L, w); m.w = w; m.material.uniforms.c.value.set(col); m.material.uniforms.a.value = 1; }
+function beam(a, b, w, col, dur = .05, key = null) { let m = key && beams.find(x => x.key === key && x.visible) || beams.find(x => !x.visible); if (!m) return; m.key = key; m.visible = true; m.t = m.d = dur; m.position.copy(a); _p.subVectors(b, a); const L = _p.length(); m.quaternion.setFromUnitVectors(_ax.set(0, 1, 0), _p.normalize()); m.scale.set(w, L, w); m.w = w; m.material.uniforms.L.value = L; m.material.uniforms.w.value = w; m.material.uniforms.c.value.set(col); m.material.uniforms.a.value = 1; }
 function updateFx(dt) {
-  smokeP.update(dt); glowP.update(dt); updateDebris(dt);
+  smokeP.update(dt); glowP.update(dt); updateBlasts(dt); updateDebris(dt);
   for (const l of lights) { l.u.t += dt; l.intensity = l.u.i * Math.max(0, 1 - l.u.t / l.u.d) ** 2; }
   for (const b of beams) if (b.visible) { b.t -= dt; const k = clamp(b.t / b.d, 0, 1); b.material.uniforms.a.value = k; b.scale.x = b.scale.z = b.w * (.4 + .6 * k); if (b.t <= 0) b.visible = false; }
 }

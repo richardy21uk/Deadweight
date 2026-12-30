@@ -1,9 +1,9 @@
 // ============================================================ CITY: every building is a grid of destructible chunks
 const CS = 8, N = 108, NY = 22, HALF = N * CS / 2, SHORE = -HALF - 14;
 const MAPS = {
-  harbour: { name: 'Port Halcyon', blurb: 'Neon harbour district. Night, heavy storm.', seed: 11, night: 1, wet: 1, rain: 1, lit: .3, tall: 1, signs: 1, styles: [0, 1, 1, 2, 4], tint: [.8, .88, 1], mist: .62, rays: .22, grade: [[.95, 1, 1.08], [1.05, 1, .94], .16, 1.1], fog: 0x18222e, fd: .00155, sunC: 0x9fb8e8, sunI: 1.5, sunD: [-.45, .62, .5], hemi: [0x5a7498, 0x20242c, 1.5], top: 0x0a1018, hor: 0x33475a, env: .55, exp: 1.25, dust: [.15, .17, .2], storm: true },
-  meridian: { name: 'Meridian Financial', blurb: 'Glass towers at sundown. Clear skies.', seed: 77, night: .35, wet: 0, rain: 0, lit: .22, tall: 1.45, signs: .3, styles: [0, 0, 4, 4, 1], tint: [1, .97, .92], mist: .34, rays: .85, grade: [[.86, .97, 1.16], [1.08, 1, .9], .4, 1.12], fog: 0xb98f78, fd: .0007, sunC: 0xffb478, sunI: 6.4, sunD: [.55, .36, .52], hemi: [0x7f9fdc, 0x5a4a48, 1.5], top: 0x2a4f92, hor: 0xe8a070, env: .95, exp: .92, dust: [.62, .5, .4] },
-  vostra: { name: 'Old Vostra', blurb: 'Brick and smokestacks under falling ash.', seed: 205, night: .12, wet: .35, rain: 0, ash: 1, lit: .12, tall: .62, signs: .15, styles: [2, 2, 3, 1, 2], tint: [1, .93, .88], mist: .7, rays: .75, grade: [[.92, .98, 1.1], [1.07, 1.01, .92], .46, 1.05], fog: 0x8f8a86, fd: .0016, sunC: 0xffd9a8, sunI: 4.2, sunD: [-.62, .4, .5], hemi: [0x9fb0c8, 0x5a5450, 1.15], top: 0x59636f, hor: 0xc2ab94, env: .7, exp: .98, dust: [.55, .53, .5] }
+  harbour: { name: 'Port Halcyon', blurb: 'Neon harbour district. Night, heavy storm.', seed: 11, night: 1, wet: 1, rain: 1, lit: .3, tall: 1, signs: 1, styles: [0, 1, 1, 2, 4], tint: [.8, .88, 1], mist: .62, rays: .22, grade: [[.95, 1, 1.08], [1.05, 1, .94], .16, 1.1], fog: 0x18222e, fd: .00155, fd0: .00098, sunC: 0x9fb8e8, sunI: 1.5, sunD: [-.45, .62, .5], hemi: [0x5a7498, 0x20242c, 1.5], top: 0x0a1018, hor: 0x33475a, env: .55, exp: 1.25, dust: [.15, .17, .2], storm: true },
+  meridian: { name: 'Meridian Financial', blurb: 'Glass towers at sundown. Clear skies.', seed: 77, night: .35, wet: 0, rain: 0, lit: .22, tall: 1.45, signs: .3, styles: [0, 0, 4, 4, 1], tint: [1, .97, .92], mist: .34, rays: .85, grade: [[.86, .97, 1.16], [1.08, 1, .9], .4, 1.12], fog: 0xb98f78, fd: .0007, fd0: .0007, sunC: 0xffb478, sunI: 6.4, sunD: [.55, .36, .52], hemi: [0x7f9fdc, 0x5a4a48, 1.5], top: 0x2a4f92, hor: 0xe8a070, env: .95, exp: .92, dust: [.62, .5, .4] },
+  vostra: { name: 'Old Vostra', blurb: 'Brick and smokestacks under falling ash.', seed: 205, night: .12, wet: .35, rain: 0, ash: 1, lit: .12, tall: .62, signs: .15, styles: [2, 2, 3, 1, 2], tint: [1, .93, .88], mist: .7, rays: .75, grade: [[.92, .98, 1.1], [1.07, 1.01, .92], .46, 1.05], fog: 0x8f8a86, fd: .0016, fd0: .00115, sunC: 0xffd9a8, sunI: 4.2, sunD: [-.62, .4, .5], hemi: [0x9fb0c8, 0x5a5450, 1.15], top: 0x59636f, hor: 0xc2ab94, env: .7, exp: .98, dust: [.55, .53, .5] }
 };
 const groundH = (x, z) => z > SHORE ? 0 : Math.max(-20, (z - SHORE) * .3 - 5);
 const streetC = k => (13 * k + 2 - N / 2) * CS;       // centre line of street k (0..8)
@@ -257,7 +257,7 @@ function updateFalling(dt) {
   city.falling = city.falling.filter(f => f.items.length); if (total) F.instanceMatrix.needsUpdate = true; city.nFall = total; loopSet('quake', Math.min(1.6, total / 90));
 }
 function updateCity(dt) {
-  city.budget = 0; loopSet('rain', city.map.rain && G.state === 'play' ? .045 + (typeof breach !== 'undefined' ? breach.v * .1 : 0) : 0); let k = 0; for (const id of city.dirty) { if (k++ > 5) break; city.dirty.delete(id); settle(city.b[id]); }
+  city.budget = 0; weatherSound(); let k = 0; for (const id of city.dirty) { if (k++ > 5) break; city.dirty.delete(id); settle(city.b[id]); }
   updateFalling(dt); updateFine(dt); updateBits(dt); for (const f of city.loose) { f.t -= dt; if (Math.random() < dt * 9) fire(f, 1.3); if (Math.random() < dt * 2.2) smoke(f, 1.6, .08, 7); } city.loose = city.loose.filter(f => f.t > 0).slice(-14); updateTraffic(dt); updateSky(dt);
 }
 function rayCity(o, d, max = 1200, step = 2.5) { let x = o.x, y = o.y, z = o.z; for (let t = 0; t < max; t += step) { const i = solidAt(x, y, z); if (i >= 0) return { t: Math.max(0, t - step * .5), i }; if (y < footH(x, z)) return { t, i: -1 }; if (y > NY * CS && d.y >= 0) return null; x += d.x * step; y += d.y * step; z += d.z * step; } return null; }
@@ -333,33 +333,3 @@ function crushStreet(p, r) {
   for (const [o, h] of [[city.lamps, 1], [city.trees, 0]]) { let ch = false; o.L.forEach((l, i) => { if (l.x) return; if (Math.hypot(l[0] - p.x, l[1] - p.z) < r) { l.x = 1; o.m.setMatrixAt(i, _m4.compose(_p.set(l[0], .1, l[1]), _q.setFromEuler(new THREE.Euler(1.5, rnd(6), 0)), _s.set(1, 1, h ? .2 : .25))); ch = true; if (h) sparks({ x: l[0], y: 6, z: l[1] }, 8, [1.5, 2, 3], 18); } }); if (ch) o.m.instanceMatrix.needsUpdate = true; }
 }
 
-// ---- sky, sun, weather
-const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(sun, sun.target, hemi); sun.castShadow = true;
-{ const s = sun.shadow.camera; s.left = s.bottom = -300; s.right = s.top = 300; s.near = 10; s.far = 1400; sun.shadow.bias = -.0006; sun.shadow.normalBias = .5; }
-const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: 0 }, h: { value: new THREE.Color() }, f: { value: new THREE.Color() }, sd: { value: V(0, 1, 0) }, sc: { value: new THREE.Color() }, uTime: U.uTime, uFlash: U.uFlash, uNight: U.uNight, top: { value: new THREE.Color() }, storm: { value: 0 } }, vertexShader: `varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`, fragmentShader: NOISE + `varying vec3 d;uniform vec3 top,h,f,sd,sc;uniform float uTime,uFlash,uNight,storm;void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(h,top,pow(y,.55));float s=max(dot(n,sd),0.);c+=sc*(pow(s,900.)*6.*(1.-storm)+pow(s,14.)*.35+pow(s,3.)*.14);
- if(n.y>.01){vec2 q=n.xz/(n.y+.12)*1.4;float cl=fbm2(q+uTime*.012+fbm2(q*1.7)*.6);float k=smoothstep(mix(.45,.28,storm),.85,cl);vec3 cc=mix(h*1.25,top*1.1,.4)+sc*pow(s,5.)*.5+sc*.05;cc*=.65+.7*fbm2(q*2.3+4.);c=mix(c,cc,k*smoothstep(.01,.2,n.y)*.92);c+=vec3(.6,.7,1.)*uFlash*k*smoothstep(.35,.9,fbm2(q*.8+floor(uTime)*3.1))*3.;
-  float st=step(.9975,h21(floor(n.xz/(n.y+.3)*260.)))*(1.-k)*uNight*(1.-storm);c+=st*.6;}
- c=mix(f,c,smoothstep(-.02,.16,n.y));gl_FragColor=vec4(c,1.);}` });
-const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 40, 24), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
-const pmrem = new THREE.PMREMGenerator(renderer);
-let rain = null, envRT = null;
-function gradeFor(m) { const f = finalPass?.uniforms; if (!f) return; const g = m.grade; f.uShT.value.set(...g[0]); f.uHiT.value.set(...g[1]); f.uCon.value = g[2]; f.uSat.value = g[3]; }
-function buildSky(map) {
-  gradeFor(map);
-  const u = skyMat.uniforms; u.top.value.set(map.top); u.h.value.set(map.hor); u.f.value.set(map.fog); u.sd.value.set(...map.sunD).normalize(); u.sc.value.set(map.sunC); u.storm.value = map.storm || map.ash ? 1 : 0;
-  scene.fog = new THREE.FogExp2(map.fog, map.fd); smokeP.m.material.uniforms.fc.value.set(map.fog); smokeP.m.material.uniforms.fd.value = glowP.m.material.uniforms.fd.value = map.fd; dustCol = map.dust;
-  sun.color.set(map.sunC); sun.intensity = map.sunI; hemi.color.set(map.hemi[0]); hemi.groundColor.set(map.hemi[1]); hemi.intensity = map.hemi[2]; U.uNight.value = map.night; U.uWet.value = map.wet; U.uTint.value.setRGB(...map.tint); U.uRimC.value.set(map.hor).multiplyScalar(map.night > .8 ? 7 : .5); renderer.toneMappingExposure = map.exp;
-  const es = new THREE.Scene(); es.add(new THREE.Mesh(sky.geometry, skyMat)); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(es, .02, .1, 100); scene.environment = envRT.texture; scene.environmentIntensity = map.env; cockScene.environment = envRT.texture; cockScene.environmentIntensity = map.env * .5;
-  if (rain) { scene.remove(rain); rain.geometry.dispose(); rain = null; }
-  if (map.rain || map.ash) {
-    const n = (map.ash ? 5000 : 9000) * Math.min(1, Q().parts) | 0, a = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); a.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
-    rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uFlash: U.uFlash, v: { value: map.ash ? V(3, -5, 1) : V(16, -95, 5) }, l: { value: map.ash ? .09 : .035 }, c: { value: new THREE.Color(map.ash ? 0xd8d4d0 : 0x8fa6c0) }, o: { value: map.ash ? .55 : .24 } }, vertexShader: `attribute float e;uniform float uTime,l;uniform vec3 v;varying float a;void main(){vec3 B=vec3(150.,110.,150.);vec3 p=position*B+v*uTime*(.85+.3*fract(position.x*91.));p=mod(p-cameraPosition,B)-B*.5+cameraPosition;p-=v*l*e;vec4 m=viewMatrix*vec4(p,1.);a=(1.-e*.7)*smoothstep(75.,30.,-m.z)*smoothstep(2.,8.,-m.z);gl_Position=projectionMatrix*m;}`, fragmentShader: `uniform vec3 c;uniform float o,uFlash;varying float a;void main(){gl_FragColor=vec4(c*(1.+uFlash*3.),a*o);}` })); rain.frustumCulled = false; rain.renderOrder = 8; scene.add(rain);
-  }
-}
-let boltT = 6;
-function updateSky(dt) {
-  const f = (G.player || { pos: V() }).pos, d = skyMat.uniforms.sd.value, c = G.cam; const tx = Math.round((f.x) / 6) * 6, tz = Math.round((f.z) / 6) * 6; sun.target.position.set(tx, 20, tz); sun.position.copy(sun.target.position).addScaledVector(d, 700);
-  U.uFlash.value = Math.max(0, U.uFlash.value - dt * 3.2); if (city.map.storm) { boltT -= dt; if (boltT < 0) { boltT = rnd(7, 20); const fl = settings.flashes ? 1 : .18; U.uFlash.value = fl; setTimeout(() => U.uFlash.value = 1.2 * fl, 110); setTimeout(() => S.thunder(), rnd(500, 1600)); } }
-  sun.intensity = city.map.sunI * (1 + U.uFlash.value * 3); hemi.intensity = city.map.hemi[2] * (1 + U.uFlash.value * 1.6);
-}

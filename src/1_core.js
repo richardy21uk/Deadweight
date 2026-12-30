@@ -24,7 +24,7 @@ const dirYaw = (x, z) => Math.atan2(-x, -z);
 const aimVec = (yaw, pitch, out = V()) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
 
 // ---- settings (remembered per browser)
-const settings = { quality: 'high', steering: 'assist', sens: 50, invert: false, music: 45, sfx: 80, shake: 100, voice: true, blur: true, flashes: true, caps: true, fps: false, fov: 66, diff: 'veteran', binds: {}, seen: {}, map: 'harbour', mech: 'vanguard', mode: 'siege', foe: 'mawler', name: '' };
+const settings = { quality: 'high', steering: 'assist', sens: 50, invert: false, music: 45, sfx: 80, shake: 100, voice: true, blur: true, flashes: true, caps: true, fps: false, fov: 66, diff: 'veteran', binds: {}, seen: {}, time: 'map', weather: 'auto', map: 'harbour', mech: 'vanguard', mode: 'siege', foe: 'mawler', name: '' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('deadweight') || '{}')); settings.name = String(settings.name || '').slice(0, 14); } catch (e) { }
 const saveSettings = () => { try { localStorage.setItem('deadweight', JSON.stringify(settings)); } catch (e) { } };
 const QUALITY = {
@@ -52,7 +52,7 @@ const G = {                       // live game state
 };
 
 // ---- shared shader clock/weather
-const U = { uTime: { value: 0 }, uNight: { value: 1 }, uWet: { value: 1 }, uFlash: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uRimC: { value: new THREE.Color(.3, .4, .55) } };
+const U = { uTime: { value: 0 }, uNight: { value: 1 }, uWet: { value: 1 }, uFlash: { value: 0 }, uSnow: { value: 0 }, uRain: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uRimC: { value: new THREE.Color(.3, .4, .55) } };
 
 const NOISE = `
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -63,18 +63,20 @@ float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(
 float fbm2(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn2(p);p=p*2.03+17.;a*=.5;}return s;}
 float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn3(p);p=p*2.03+17.;a*=.5;}return s;}
 `;
+// settled snow: whitens whatever faces up, on every patched material
+const SNOW = `if(uSnow>.01){vec3 sW=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition;float sU=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)+(vn2(sW.xz*.9)-.5)*.3;float sk=smoothstep(.5,.78,sU)*smoothstep(0.,.3,uSnow*1.25-.75*vn2(sW.xz*.11)-.2*vn2(sW.xz*.7));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),sk*.93);roughnessFactor=mix(roughnessFactor,.82,sk);metalnessFactor*=1.-sk;}`;
 // patch a standard material: inject code at the usual hooks
 function patchMat(mat, key, { vHead = '', vMain = '', fHead = '', color = '', rough = '', metal = '', normal = '', emissive = '' }, uniforms = {}) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vHead).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vMain);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime,uNight,uWet,uFlash;uniform vec3 uTint;\n' + NOISE + fHead)
+      .replace('#include <common>', '#include <common>\nuniform float uTime,uNight,uWet,uFlash,uSnow;uniform vec3 uTint;\n' + NOISE + fHead)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + color)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rough)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + metal)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + normal)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + emissive);
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + emissive + (/water|skin/.test(key) ? '' : SNOW));
   };
   mat.customProgramCacheKey = () => key;
   return mat;
