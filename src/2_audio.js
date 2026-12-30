@@ -92,6 +92,7 @@ const S = {
 };
 let voiceT = 0;
 function say(txt, pri = false) {
+  caption(txt);
   if (!settings.voice || !window.speechSynthesis || settings.sfx < 1) return; const n = performance.now(); if (!pri && n < voiceT) return; voiceT = n + 2600;
   try { if (pri) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); const vs = speechSynthesis.getVoices(); u.voice = vs.find(v => /en-GB/.test(v.lang) && /female|hazel|sonia|libby/i.test(v.name)) || vs.find(v => /^en/.test(v.lang)) || null; u.rate = 1.05; u.pitch = .75; u.volume = settings.sfx / 100 * .9; speechSynthesis.speak(u); } catch (e) { }
 }

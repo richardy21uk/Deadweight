@@ -8,7 +8,7 @@ const save = { salvage: 0, up: {}, paint: 0, paints: [0, 1, 2], best: 0 };
 try { const d = JSON.parse(localStorage.getItem('dw_save') || '{}'); save.salvage = Math.max(0, +d.salvage || 0); for (const k in UPG) save.up[k] = clamp(Math.floor(+d.up?.[k] || 0), 0, 5); save.paint = PAINTS[d.paint] ? +d.paint : 0; if (Array.isArray(d.paints)) save.paints = [...new Set([0, 1, 2, ...d.paints.filter(i => PAINTS[i])])]; } catch (e) { for (const k in UPG) save.up[k] ??= 0; }
 const keep = () => { try { localStorage.setItem('dw_save', JSON.stringify(save)); } catch (e) { } };
 const lvl = k => Net.on ? 0 : save.up[k] || 0, upg = k => 1 + lvl(k) * UPG[k][2];      // online fights are always stock, so nobody buys a win
-let earned = 0; function earn(n) { if (Net.on || G.state === 'menu' || settings.mode === 'free') return; save.salvage += n; earned += n; G.payT = 1.6; G.payN = (G.payT > 0 ? G.payN || 0 : 0) + n; keep(); }
+let earned = 0; function earn(n) { n = Math.round(n * dif().pay); if (Net.on || G.state === 'menu' || settings.mode === 'free') return; save.salvage += n; earned += n; G.payT = 1.6; G.payN = (G.payT > 0 ? G.payN || 0 : 0) + n; keep(); }
 const paintOf = (sp, i) => { const p = PAINTS[i]; return p && p[1] !== null ? { ...sp, A: p[1], B: p[2], C: p[3] } : sp; };
 function shopHtml() {
   $('shopCash').textContent = save.salvage + ' salvage'; const u = $('shopUp'); u.innerHTML = Object.entries(UPG).map(([k, [n, d]]) => { const l = save.up[k] || 0, c = UCOST[l]; return `<button data-u="${k}" ${l >= 5 || c > save.salvage ? 'disabled' : ''}><b>${n}</b><span>${d}</span><i class="pips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</i><em>${l >= 5 ? 'Maxed' : c + ' salvage'}</em></button>`; }).join('');

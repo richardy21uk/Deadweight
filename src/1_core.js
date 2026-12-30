@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -23,14 +24,14 @@ const dirYaw = (x, z) => Math.atan2(-x, -z);
 const aimVec = (yaw, pitch, out = V()) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
 
 // ---- settings (remembered per browser)
-const settings = { quality: 'high', steering: 'assist', sens: 50, invert: false, music: 45, sfx: 80, shake: 100, voice: true, map: 'harbour', mech: 'vanguard', mode: 'siege', foe: 'mawler', name: '' };
+const settings = { quality: 'high', steering: 'assist', sens: 50, invert: false, music: 45, sfx: 80, shake: 100, voice: true, blur: true, flashes: true, caps: true, fps: false, fov: 66, diff: 'veteran', binds: {}, seen: {}, map: 'harbour', mech: 'vanguard', mode: 'siege', foe: 'mawler', name: '' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('deadweight') || '{}')); settings.name = String(settings.name || '').slice(0, 14); } catch (e) { }
 const saveSettings = () => { try { localStorage.setItem('deadweight', JSON.stringify(settings)); } catch (e) { } };
 const QUALITY = {
-  low: { pr: .7, shadow: 0, bloom: false, parts: .45, msaa: 0 },
-  medium: { pr: .9, shadow: 1536, bloom: true, parts: .7, msaa: 2 },
-  high: { pr: 1.25, shadow: 3072, bloom: true, parts: 1, msaa: 4 },
-  ultra: { pr: 2, shadow: 4096, bloom: true, parts: 1.4, msaa: 4 }
+  low: { pr: .7, shadow: 0, bloom: false, parts: .45, msaa: 0, fx: 0 },
+  medium: { pr: .9, shadow: 1536, bloom: true, parts: .7, msaa: 2, fx: 1 },
+  high: { pr: 1.25, shadow: 3072, bloom: true, parts: 1, msaa: 4, fx: 2 },
+  ultra: { pr: 2, shadow: 4096, bloom: true, parts: 1.4, msaa: 4, fx: 2 }
 };
 const Q = () => QUALITY[settings.quality] || QUALITY.high;
 
@@ -82,14 +83,15 @@ function patchMat(mat, key, { vHead = '', vMain = '', fHead = '', color = '', ro
 // ---- post processing
 let composer, bloomPass, finalPass, dynPR = 1;
 const FinalShader = {
-  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uC: { value: 0 }, uHurt: { value: 0 }, uHeat: { value: 0 }, uPower: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uC: { value: 0 }, uHurt: { value: 0 }, uHeat: { value: 0 }, uPower: { value: 1 }, uPx: { value: new THREE.Vector2(1 / 1600, 1 / 900) }, uShT: { value: new THREE.Vector3(1, 1, 1) }, uHiT: { value: new THREE.Vector3(1, 1, 1) }, uCon: { value: 1 }, uSat: { value: 1.08 } },
   vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float uT,uC,uHurt,uHeat,uPower;varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float uT,uC,uHurt,uHeat,uPower,uCon,uSat;uniform vec2 uPx;uniform vec3 uShT,uHiT;varying vec2 vUv;
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 o=d*(r*.006+uC*.03);
    vec2 uv=vUv; if(uC>.25){uv.x+=(h(vec2(floor(uv.y*60.),floor(uT*30.)))-.5)*.02*(uC-.25);}
    vec3 c=vec3(texture2D(tDiffuse,uv+o).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-o).b);
-   float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,1.08);
+   vec3 bl=(texture2D(tDiffuse,uv+vec2(uPx.x,0.)).rgb+texture2D(tDiffuse,uv-vec2(uPx.x,0.)).rgb+texture2D(tDiffuse,uv+vec2(0.,uPx.y)).rgb+texture2D(tDiffuse,uv-vec2(0.,uPx.y)).rgb)*.25;c=max(c+clamp((c-bl)*.45,-.06,.06),0.);
+   float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,uSat);c*=mix(uShT,uHiT,smoothstep(.04,.7,g));c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),uCon);
    c*=1.-r*.75;c+=(h(vUv+fract(uT))-.5)*.022;
    c=mix(c,vec3(.75,.05,.02)*(.35+g),clamp(uHurt*r*2.6,0.,.8));
    c=mix(c,vec3(1.,.35,.05)*(.3+g),clamp(uHeat*r*1.3,0.,.45));
@@ -100,14 +102,16 @@ function setupComposer() {
   renderer.setSize(w, h);
   if (composer) composer.dispose();
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: q.msaa }));
+  composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: q.msaa, ...(q.fx ? { depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType) } : {}) }));
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
   composer.addPass(composer.world = new RenderPass(scene, camera));
+  composer.fx?.dispose(); if (q.fx) composer.addPass(composer.fx = new WorldFX(q));
   const cp = new RenderPass(cockScene, cockCam); cp.clear = false; cp.clearDepth = true; composer.addPass(composer.cock = cp);
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: FinalShader.vertexShader, fragmentShader: `uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);if(!(c.r+c.g+c.b<1e6))c=vec4(0.,0.,0.,1.);gl_FragColor=vec4(clamp(c.rgb,0.,14.),1.);}` }));
   if (q.bloom) { bloomPass = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), .42, .55, .95); composer.addPass(bloomPass); }
   composer.addPass(new OutputPass());
   composer.addPass(finalPass = new ShaderPass(FinalShader));
+  finalPass.uniforms.uPx.value.set(1 / size.x, 1 / size.y); if (city.map) gradeFor(city.map);
   for (const c of [camera, cockCam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
   const hud = $('hud2d'); const r = Math.min(devicePixelRatio, 1.5); hud.width = w * r; hud.height = h * r;
 }
@@ -116,10 +120,10 @@ function setupComposer() {
 const keys = {}, mouse = { dx: 0, dy: 0, l: false, r: false, m: false, locked: false }, pressed = {};
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
-  if (G.menuOpen) return; if (!e.repeat) { pressed[e.code] = true; } keys[e.code] = true;
-  if (G.state === 'play' && ['Tab', 'Space', 'AltLeft', 'KeyF', 'KeyE', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+  if (G.menuOpen) return; pad.used = false; const code = toAction(e.code); if (!code) return; if (!e.repeat) { pressed[code] = true; } keys[code] = true;
+  if (G.state === 'play' && ['Tab', 'Space', 'AltLeft', 'KeyF', 'KeyE', 'ArrowUp', 'ArrowDown'].includes(code) || G.state === 'play' && e.code === 'Tab') e.preventDefault();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { keys[toAction(e.code) || e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.l = mouse.r = mouse.side = false; });
 addEventListener('mousemove', e => { if (G.state === 'play' && (mouse.locked || mouse.free)) { mouse.dx += e.movementX; mouse.dy += e.movementY; } });
 addEventListener('mousedown', e => {
@@ -144,7 +148,7 @@ function readPad() {
   if (!gp) return;
   const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84;
   pad.lx = dz(gp.axes[0] || 0); pad.ly = dz(gp.axes[1] || 0); pad.rx = dz(gp.axes[2] || 0); pad.ry = dz(gp.axes[3] || 0);
-  pad.b = gp.buttons.map(b => b.value > .4);
+  pad.b = gp.buttons.map(b => b.value > .4); if (pad.b.some(Boolean) || pad.lx || pad.ly || pad.rx || pad.ry) pad.used = true;
 }
 const padHit = i => pad.b[i] && !pad.prev[i];
 const hit = c => { const v = pressed[c]; pressed[c] = false; return v; };
