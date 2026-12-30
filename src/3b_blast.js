@@ -40,7 +40,7 @@ function zap(a, b, { w = .3, col = [2.5, 3.6, 7], dur = .12, jag = .18, n = 4, f
 function embers(p, n, s = 1, c = [3, 1.5, .5]) { n *= Q().parts; for (let i = 0; i < n; i++) part(glowP, { x: p.x + rnd(-3, 3) * s, y: p.y + rnd(-2, 3) * s, z: p.z + rnd(-3, 3) * s }, jit(12 * s, 12), { life: rnd(1.2, 3.4), s: rnd(.12, .3), a: 1.5, r: c[0], g: c[1] * .7, b: c[2] * .5, cool: .5, drag: 1.5, grav: rnd(-2, 5), wind: 4 }); }
 function shrapnel(p, d, n, col = .5) { const o = V().copy(d).negate(); for (let i = 0; i < n * Q().parts; i++) addDebris(p, V(rnd(-14, 14), rnd(2, 18), rnd(-14, 14)).addScaledVector(o, rnd(6, 24)), rnd(.25, .9), col * rnd(.7, 1.2)); }
 const _yy = V(0, 1, 0), _zz = V(0, 0, 1), _ww = V();
-function updateBlasts(dt) { gunSound();
+function updateBlasts(dt) { gunSound(); voiceTick(dt);
   for (const s of shocks) if (s) s.t += dt;
   const u = FBL.m.material.uniforms; u.fc.value = scene.fog.color; u.fd.value = scene.fog.density; u.amb.value.copy(Wx.hor).multiplyScalar(.3 * Math.max(.6, Wx.H * .7)).addScalar(U.uFlash.value * .2); let n = 0; const cp = G.cam.position;
   for (const f of FBL.L) { f.t += dt; f.q = (f.x - cp.x) ** 2 + (f.y - cp.y) ** 2 + (f.z - cp.z) ** 2; } FBL.L = FBL.L.filter(f => f.t < f.life).sort((a, b) => b.q - a.q);

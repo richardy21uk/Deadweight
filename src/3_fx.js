@@ -12,13 +12,13 @@ function puffTexture() {
   const t = new THREE.CanvasTexture(c); return t;
 }
 class Particles {
-  constructor(max, additive) {
+  constructor(max, additive, blood = false) {
     this.max = max; this.add = additive; this.list = []; const g = this.g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const at = (n, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a.array; };
     this.p = at('iP', 4); this.c = at('iC', 4); this.v = at('iV', 4);
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { map: { value: Particles.tex ||= puffTexture() }, fc: { value: new THREE.Color() }, fd: { value: 0 } },
+      transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { map: { value: Particles.tex ||= puffTexture() }, fc: { value: new THREE.Color() }, fd: { value: 0 }, lit: { value: 1 } },
       vertexShader: `attribute vec4 iP,iC,iV;varying vec2 vU;varying vec4 vC;varying float vY,vD;varying float vR;varying vec2 vQ;uniform float fd;
       void main(){vQ=position.xy;vC=iC;vec4 mv=viewMatrix*vec4(iP.xyz,1.);vec2 q=position.xy;float s=iP.w;
        vec3 vel=mat3(viewMatrix)*iV.xyz;float L=length(vel.xy);
@@ -27,7 +27,7 @@ class Particles {
        float qd=floor(mod(iV.w*7.3,4.));vR=dot(iV.xyz,iV.xyz)>.0001?1.:0.;
        vU=vR>.5?q:(q*.5+.5)*.5+vec2(mod(qd,2.),floor(qd/2.))*.5;vD=-mv.z;
        vY=(inverse(viewMatrix)*mv).y;gl_Position=projectionMatrix*mv;}`,
-      fragmentShader: additive ? `varying vec2 vU;varying vec4 vC;varying float vR,vD;uniform sampler2D map;uniform float fd;
+      fragmentShader: blood ? `varying vec2 vU,vQ;varying vec4 vC;varying float vR,vD;uniform vec3 fc;uniform float fd,lit;void main(){float l=length(vQ);if(l>.92)discard;float a=vC.a*smoothstep(3.,10.,vD)*smoothstep(.92,.7,l);if(a<.02)discard;vec3 c=vC.rgb*lit*(.55+.6*max(0.,vQ.y*.6+.4));c+=vec3(.5,.42,.42)*lit*smoothstep(.34,.05,length(vQ-vec2(-.25,.35)));c=mix(c,fc,1.-exp(-vD*vD*fd*fd));gl_FragColor=vec4(c,a);}` : additive ? `varying vec2 vU;varying vec4 vC;varying float vR,vD;uniform sampler2D map;uniform float fd;
       void main(){float a=vR>.5?exp(-dot(vU,vU)*vec2(3.5).x)*(1.-smoothstep(.7,1.,length(vU))):texture2D(map,vU).a;a*=vR>.5?1.:a;gl_FragColor=vec4(vC.rgb*a*vC.a*exp(-vD*vD*fd*fd),1.);
       #include <tonemapping_fragment>
       }`: `varying vec2 vU,vQ;varying vec4 vC;varying float vY,vD;uniform sampler2D map;uniform vec3 fc;uniform float fd;
@@ -42,7 +42,7 @@ class Particles {
     const cp = G.cam.position;
     for (const o of L) {
       const k = Math.exp(-o.drag * dt); o.vx = o.vx * k + (o.wind || 0) * Wx.push * dt; o.vy = o.vy * k - o.grav * dt; o.vz *= k; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.rot += o.spin * dt;
-      if (o.y < .4 && o.streak && o.vy < 0) { o.vy *= -.35; o.y = .4; o.vx *= .6; o.vz *= .6; }
+      if (o.y < .5 && o.blood !== undefined && o.vy < 0) { if (o.y > -3 && o.blood) bloodMark(o.x, o.z, rnd(2.4, 6.5) * (1 + o.s)); o.t = o.life; continue; } if (o.y < .4 && o.streak && o.vy < 0) { o.vy *= -.35; o.y = .4; o.vx *= .6; o.vz *= .6; }
       if (!this.add) { const dx = o.x - cp.x, dy = o.y - cp.y, dz = o.z - cp.z; o.d = dx * dx + dy * dy + dz * dz; }
     }
     if (!this.add) L.sort((a, b) => b.d - a.d);
@@ -92,9 +92,9 @@ const debris = { n: 0, kinds: [] };
 }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = V(), _p = V(), _c = new THREE.Color(), _ax = V();
 function addDebris(p, v, size, col = .5, kind = Math.random() * 4 | 0) {
-  const k = debris.kinds[kind], cap = 650 * Math.min(1, Q().parts) | 0; const i = k.next++ % cap; let d = k.list[i]; if (!d) d = k.list[i] = { q: new THREE.Quaternion(), ax: V() };
-  d.x = p.x; d.y = p.y; d.z = p.z; d.vx = v.x; d.vy = v.y; d.vz = v.z; d.s = size; d.t = 0; d.rest = false; d.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); d.w = rnd(1, 6) / Math.sqrt(size); d.q.setFromAxisAngle(d.ax, rnd(6)); d.live = true; d.life = rnd(18, 40);
-  if (typeof col === 'number') _c.setRGB(col, col * .96, col * .9); else _c.set(col); k.m.setColorAt(i, _c); k.m.instanceColor.needsUpdate = true; k.m.count = Math.max(k.m.count, i + 1);
+  const k = debris.kinds[kind], cap = (k.cap || 650) * Math.min(1, Q().parts) | 0; const i = k.next++ % cap; let d = k.list[i]; if (!d) d = k.list[i] = { q: new THREE.Quaternion(), ax: V() };
+  d.x = p.x; d.y = p.y; d.z = p.z; d.vx = v.x; d.vy = v.y; d.vz = v.z; d.s = size; d.t = 0; d.rest = false; d.wet = 0; d.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); d.w = rnd(1, 6) / Math.sqrt(size); d.q.setFromAxisAngle(d.ax, rnd(6)); d.live = true; d.life = rnd(18, 40);
+  if (typeof col === 'number' && col <= 1) _c.setRGB(col, col * .96, col * .9); else _c.set(col); k.m.setColorAt(i, _c); k.m.instanceColor.needsUpdate = true; k.m.count = Math.max(k.m.count, i + 1);
 }
 // nothing loose is allowed to fill the canopy
 const nearFade = (x, y, z, a, b) => { const c = G.cam.position; return smooth((Math.hypot(x - c.x, y - c.y, z - c.z) - a) / (b - a)); };
@@ -106,28 +106,29 @@ function updateDebris(dt) {
       if (d.rest) { if (d.t > d.life) { d.y -= dt * d.s * .4; if (d.t > d.life + 4) { d.live = false; d.s = 0; } } else continue; }
       else {
         d.vy -= 34 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; _q.setFromAxisAngle(d.ax, d.w * dt); d.q.premultiply(_q); const g = footH(d.x, d.z) + d.s * .25;
-        if (d.y < g) { d.y = g; if (g < -3) { d.live = false; d.s = 0; if (Math.random() < .3) splash(_p.set(d.x, -3, d.z), .5); } else { if (d.vy < -18 && d.s > 1.6 && Math.random() < .35) dust(_p.set(d.x, 1, d.z), .5, 1); d.vy *= -.28; d.vx *= .55; d.vz *= .55; d.w *= .5; if (Math.abs(d.vy) < 3) d.rest = true; } }
+        if (d.y < g) { d.y = g; if (g < -3) { d.live = false; d.s = 0; if (Math.random() < .3) splash(_p.set(d.x, -3, d.z), .5); } else { if (k.gore) { if (!d.wet) { d.wet = 1; bloodMark(d.x, d.z, d.s * rnd(3.5, 7)); if (d.s > .9 && every('splat', .06)) S.splat(_p.set(d.x, d.y, d.z), Math.min(1, d.s * .45)); } d.vy *= .5; } else if (d.vy < -18 && d.s > 1.6 && Math.random() < .35) dust(_p.set(d.x, 1, d.z), .5, 1); d.vy *= -.28; d.vx *= .55; d.vz *= .55; d.w *= .5; if (Math.abs(d.vy) < 3) d.rest = true; } }
       }
       _m4.compose(_p.set(d.x, d.y, d.z), d.q, _s.setScalar(d.s * nearFade(d.x, d.y, d.z, 7, 30))); k.m.setMatrixAt(i, _m4); dirty = true;
     }
     if (dirty) k.m.instanceMatrix.needsUpdate = true;
   }
 }
-function clearFx() { smokeP.list.length = glowP.list.length = 0; for (const k of debris.kinds) { k.list.length = 0; k.next = 0; k.m.count = 0; } for (let i = 0; i < decals.count; i++) decals.setMatrixAt(i, _m4.makeScale(0, 0, 0)); decals.instanceMatrix.needsUpdate = true; for (const l of lights) l.intensity = 0; for (const b of beams) { b.t = 0; b.visible = false; } clearBlasts(); }
+function clearFx() { smokeP.list.length = glowP.list.length = bloodP.list.length = pools.length = 0; for (const k of debris.kinds) { k.list.length = 0; k.next = 0; k.m.count = 0; } for (let i = 0; i < decals.count; i++) decals.setMatrixAt(i, _m4.makeScale(0, 0, 0)); decals.instanceMatrix.needsUpdate = true; for (const l of lights) l.intensity = 0; for (const b of beams) { b.t = 0; b.visible = false; } clearBlasts(); }
 function splash(p, s = 1) { for (let i = 0; i < 8 * s; i++) part(smokeP, p, jit(9 * s, 20 * s), { life: rnd(.8, 1.8), s: 2.4 * s, grow: 3 * s, a: .5, r: .6, g: .7, b: .75, drag: .6, grav: 22 }); }
 
 // ground decals: cracked footprints and scorch marks
 const decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   vertexShader: `attribute float aT;varying vec2 vU;varying float vT;void main(){vU=uv*2.-1.;vT=aT;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
-  fragmentShader: NOISE + `varying vec2 vU;varying float vT;void main(){float r=length(vU),a=atan(vU.y,vU.x),s=fract(vT)*50.;float o;
+  uniforms: { lit: { value: 1 } }, fragmentShader: NOISE + `uniform float lit;varying vec2 vU;varying float vT;void main(){float r=length(vU),a=atan(vU.y,vU.x),s=fract(vT)*50.;float o;
    if(vT<1.){float edge=.42+.1*vn2(vec2(a*2.,s));float in_=smoothstep(edge,edge-.06,r);float cr=0.;for(float i=0.;i<9.;i++){float ca=i*.698+h11(i+s)*.6+vn2(vec2(r*6.,i+s))*.5-.25;float d=abs(atan(sin(a-ca),cos(a-ca)))*r;cr=max(cr,smoothstep(.022*(1.1-r),0.,d)*step(r,.55+.45*h11(i*3.+s)));}
     float ring=smoothstep(.05,0.,abs(r-edge));o=max(in_*.55,max(cr*.85,ring*.8));}
-   else{o=smoothstep(1.,.15,r+.35*fbm2(vU*3.+s))*.85;}
+   else if(vT<2.)o=smoothstep(1.,.15,r+.35*fbm2(vU*3.+s))*.85;
+   else{float e=.36+.2*vn2(vec2(a*2.3+s,s))+.16*vn2(vec2(a*6.,s*2.));o=smoothstep(e,e-.05,r);for(float i=0.;i<7.;i++){float ca=h11(i+s)*6.28,rr=.5+.42*h11(i*3.+s);o=max(o,smoothstep(.09*(1.15-rr),.04*(1.15-rr),length(vU-vec2(cos(ca),sin(ca))*rr)));}float thick=smoothstep(e,e-.4,r);if(o<.03)discard;vec3 b=mix(vec3(.10,.004,.005),vec3(.035,.001,.002),thick)*lit;b+=vec3(.16)*lit*smoothstep(.62,.72,vn2(vU*3.+s*.7))*thick;gl_FragColor=vec4(b,o*.93);return;}
    if(o<.02)discard;gl_FragColor=vec4(vec3(.012,.011,.01),o);}`
-}), 220);
-decals.geometry.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(220), 1)); decals.frustumCulled = false; decals.renderOrder = 1; fxRoot.add(decals); let decN = 0;
-function decal(x, z, s, scorch = false) { if (groundH(x, z) < -1 || rubH(x, z) > 1.2) return; const i = decN++ % 220; _q.setFromAxisAngle(_ax.set(0, 1, 0), rnd(6.28)); decals.setMatrixAt(i, _m4.compose(_p.set(x, .06 + (i % 20) * .004, z), _q, _s.set(s, 1, s))); decals.geometry.attributes.aT.array[i] = Math.random() * .98 + (scorch ? 1 : 0); decals.geometry.attributes.aT.needsUpdate = true; decals.instanceMatrix.needsUpdate = true; }
+}), 420);
+decals.geometry.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(420), 1)); decals.frustumCulled = false; decals.renderOrder = 1; fxRoot.add(decals); let decN = 0;
+function decal(x, z, s, scorch = false) { if (groundH(x, z) < -1 || rubH(x, z) > 1.2) return; const i = decN++ % 420; _q.setFromAxisAngle(_ax.set(0, 1, 0), rnd(6.28)); decals.setMatrixAt(i, _m4.compose(_p.set(x, .06 + (i % 20) * .004, z), _q, _s.set(s, 1, s))); decals.geometry.attributes.aT.array[i] = Math.random() * .98 + +scorch; decals.geometry.attributes.aT.needsUpdate = true; decals.instanceMatrix.needsUpdate = true; return i; }
 
 // energy beams
 const beams = []; {
@@ -136,7 +137,7 @@ const beams = []; {
 }
 function beam(a, b, w, col, dur = .05, key = null) { let m = key && beams.find(x => x.key === key && x.visible) || beams.find(x => !x.visible); if (!m) return; m.key = key; m.visible = true; m.t = m.d = dur; m.position.copy(a); _p.subVectors(b, a); const L = _p.length(); m.quaternion.setFromUnitVectors(_ax.set(0, 1, 0), _p.normalize()); m.scale.set(w, L, w); m.w = w; m.material.uniforms.L.value = L; m.material.uniforms.w.value = w; m.material.uniforms.c.value.set(col); m.material.uniforms.a.value = 1; }
 function updateFx(dt) {
-  smokeP.update(dt); glowP.update(dt); updateBlasts(dt); updateDebris(dt);
+  smokeP.update(dt); glowP.update(dt); updateBlasts(dt); updateDebris(dt); updateGore(dt); decals.material.uniforms.lit.value = lerp(1, .22, U.uNight.value);
   for (const l of lights) { l.u.t += dt; l.intensity = l.u.i * Math.max(0, 1 - l.u.t / l.u.d) ** 2; }
   for (const b of beams) if (b.visible) { b.t -= dt; const k = clamp(b.t / b.d, 0, 1); b.material.uniforms.a.value = k; b.scale.x = b.scale.z = b.w * (.4 + .6 * k); if (b.t <= 0) b.visible = false; }
 }

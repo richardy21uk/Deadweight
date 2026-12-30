@@ -20,6 +20,7 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `1_core.js` | Settings, renderer, input |
 | `1b_post.js` | Ambient shading, reflections, light shafts, mist, motion blur |
 | `2_audio.js`, `2b_sound.js`, `2c_guns.js` | Synthesised sound, music, announcer, guns and weather |
+| `2d_voices.js` | Kaiju voices, wet sounds, machinery, city ambience |
 | `3_fx.js`, `3b_blast.js` | Particles, debris, beams, fireballs, arcs, shockwaves |
 | `4_city.js`, `4b_fine.js` | Cities, collapse, fine damage, rubble |
 | `4c_sky.js` | Sun, moon, sky, time of day, weather |
@@ -28,6 +29,7 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `6_units.js`, `6b_melee.js`, `6c_salvage.js` | Weapons, AI, melee, workshop |
 | `6d_cine.js` | Entrances, finisher camera, difficulty, key bindings, prompts |
 | `4e_cull.js` | Skips distant and off-screen street detail |
+| `5a_flesh.js`, `5a_fleshgore.js` | Kaiju: sculpted skin, breathing, necks; blood, gibs, dismemberment |
 | `5b_mech.js`, `5c_live.js` | Mech models; pistons, fingers, vents and other moving parts |
 | `6e_body.js` | Movement that adapts to buildings, turning a shoulder to fit gaps, hand contact, stumbles, wall impacts |
 | `6f_foes.js` | Climber, burrower, flyer, mech squad tactics, boss phases |
