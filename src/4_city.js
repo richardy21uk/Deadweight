@@ -1,7 +1,7 @@
 // ============================================================ CITY: every building is a grid of destructible chunks
 const CS = 8, N = 108, NY = 22, HALF = N * CS / 2, SHORE = -HALF - 14;
 const MAPS = {
-  harbour: { name: 'Port Halcyon', blurb: 'Neon harbour district. Night, heavy storm.', seed: 11, night: 1, wet: 1, rain: 1, lit: .3, tall: 1, signs: 1, styles: [0, 1, 1, 2, 4], tint: [.8, .88, 1], mist: .62, rays: .22, grade: [[.95, 1, 1.08], [1.05, 1, .94], .16, 1.1], fog: 0x18222e, fd: .00155, fd0: .00098, sunC: 0x9fb8e8, sunI: 1.5, sunD: [-.45, .62, .5], hemi: [0x5a7498, 0x20242c, 1.5], top: 0x0a1018, hor: 0x33475a, env: .55, exp: 1.25, dust: [.15, .17, .2], storm: true },
+  harbour: { name: 'Port Halcyon', blurb: 'Neon harbour district. Night, heavy storm.', seed: 11, night: 1, wet: 1, rain: 1, lit: .3, tall: 1, signs: 1, styles: [0, 1, 1, 2, 4], tint: [.93, .95, 1], mist: .62, rays: .22, grade: [[.95, 1, 1.08], [1.05, 1, .94], .16, 1.1], fog: 0x18222e, fd: .00155, fd0: .00098, sunC: 0x9fb8e8, sunI: 1.5, sunD: [-.45, .62, .5], hemi: [0x5a7498, 0x20242c, 1.5], top: 0x0a1018, hor: 0x33475a, env: .55, exp: 1.25, dust: [.15, .17, .2], storm: true },
   meridian: { name: 'Meridian Financial', blurb: 'Glass towers at sundown. Clear skies.', seed: 77, night: .35, wet: 0, rain: 0, lit: .22, tall: 1.45, signs: .3, styles: [0, 0, 4, 4, 1], tint: [1, .97, .92], mist: .34, rays: .85, grade: [[.86, .97, 1.16], [1.08, 1, .9], .4, 1.12], fog: 0xb98f78, fd: .0007, fd0: .0007, sunC: 0xffb478, sunI: 6.4, sunD: [.55, .36, .52], hemi: [0x7f9fdc, 0x5a4a48, 1.5], top: 0x2a4f92, hor: 0xe8a070, env: .95, exp: .92, dust: [.62, .5, .4] },
   vostra: { name: 'Old Vostra', blurb: 'Brick and smokestacks under falling ash.', seed: 205, night: .12, wet: .35, rain: 0, ash: 1, lit: .12, tall: .62, signs: .15, styles: [2, 2, 3, 1, 2], tint: [1, .93, .88], mist: .7, rays: .75, grade: [[.92, .98, 1.1], [1.07, 1.01, .92], .46, 1.05], fog: 0x8f8a86, fd: .0016, fd0: .00115, sunC: 0xffd9a8, sunI: 4.2, sunD: [-.62, .4, .5], hemi: [0x9fb0c8, 0x5a5450, 1.15], top: 0x59636f, hor: 0xc2ab94, env: .7, exp: .98, dust: [.55, .53, .5] }
 };
@@ -70,7 +70,7 @@ const FACADE_COLOR = `
   float br=smoothstep(.12,.75,vDm);float smashed=step(hw,br*1.3);vec2 sh=f-ws*.5;float jag=step(.35+.4*vn2(vec2(atan(sh.y,sh.x)*3.,hw*50.)),length(sh/ws)*1.4);
   float hole=smashed*(1.-jag*.8)*(1.-lod*.5);gc=mix(gc,vec3(.006),hole);
   col=mix(wc,gc,win);fRo=mix(fRo,mix(st<.5?.06:.12,.95,hole),win);fMe=mix(fMe,0.,win);
-  {vec2 wq=vec2(h21(id+sd*71.),h21(id+sd*13.+5.))-.5;float ey=d.y+wq.y*.07+(vn2(uv*.8+wq*40.)-.5)*.035,ex=d.x/max(d.z,.2)+wq.x*.12;float sk=.02+.3*vn2(vec2(ex*2.3+sd*37.+fi*9.,3.))+.16*step(.5,vn2(vec2(floor(ex*7.+sd*90.),7.)));vec3 sky=mix(uSkyH,uSkyT,clamp(ey*1.5,0.,1.));vec3 bd=uSkyH*(.2+.14*step(.5,fract(ey*26.))*step(.4,fract(ex*11.)));sky=mix(sky*.95,bd,smoothstep(sk+.015,sk-.015,ey));float fre=(st<.5?.3:.17)+.7*pow(1.-clamp(d.z,0.,1.),4.);fEm+=sky*fre*win*(1.-hole)*(1.-.5*uWet);}
+  {vec2 wq=vec2(h21(id+sd*71.),h21(id+sd*13.+5.))-.5;float ey=d.y+wq.y*.07+(vn2(uv*.8+wq*40.)-.5)*.035,ex=d.x/max(d.z,.2)+wq.x*.12;float sk=.02+.3*vn2(vec2(ex*2.3+sd*37.+fi*9.,3.))+.16*step(.5,vn2(vec2(floor(ex*7.+sd*90.),7.)));vec3 sky=mix(uSkyH,uSkyT,clamp(ey*1.5,0.,1.));vec3 bd=uSkyH*(.2+.14*step(.5,fract(ey*26.))*step(.4,fract(ex*11.)));sky=mix(sky*.95,bd,smoothstep(sk+.015,sk-.015,ey));sky=mix(vec3(dot(sky,vec3(.3,.59,.11))),sky,.55);float fre=(st<.5?.3:.17)+.7*pow(1.-clamp(d.z,0.,1.),4.);fEm+=sky*fre*win*(1.-hole)*(1.-.5*uWet);}
   fEm+=win*(1.-hole)*litv*flick*blind*rc*lum*lc*mix(.12,1.15,uNight)*(shop?1.5:1.);
   if(st>3.5){float fin=smoothstep(.12+fw,.12,min(f.x,ws.x-f.x));col=mix(col,base*1.1,fin*(1.-lod));}
   float cr=abs(fbm2(uv*.55+sd*3.)-.5);col=mix(col,vec3(.03),smoothstep(.03*br,0.,cr)*step(.05,vDm)*(1.-win*.5));
@@ -151,7 +151,7 @@ function buildCity(map) { cullers.length = 0;
   city.sec.forEach(m => m.computeBoundingSphere());
   city.fall = facadeMesh(3500, root); city.fall.count = 3500; city.fall.frustumCulled = false; city.fall.free = []; for (let i = 3499; i >= 0; i--) { city.fall.setMatrixAt(i, _m4.makeScale(0, 0, 0)); city.fall.free.push(i); }
   // block type lookup for the ground shader
-  const bt = new THREE.DataTexture(parks, 8, 8); bt.needsUpdate = true; cityU.uBlocks.value = bt; city.parks = parks;
+  cityU.uBlocks.value?.dispose(); const bt = new THREE.DataTexture(parks, 8, 8); bt.needsUpdate = true; cityU.uBlocks.value = bt; city.parks = parks;
   resetFine(root); resetRuin(root); buildProps(map, R, root); buildGround(map, root); buildSkyline(map, R, root); buildTraffic(map, R, root); buildSky(map);
 }
 function facadeMesh(cap, root) {

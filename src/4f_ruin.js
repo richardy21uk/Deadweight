@@ -1,6 +1,5 @@
 // ============================================================ RUIN: how things come apart. Bodies crack on the way down, floors blow out dust, torn edges fray, windows go in waves
 const ruin = { fray: [], front: [], tex: null, dirty: false, t: 0, gl: 0 };
-const FRQ = 14;
 function resetRuin(root) {
   ruin.fray.length = ruin.front.length = 0; ruin.d = new Float32Array(N * N); ruin.px ||= new Uint8Array(N * N * 4); ruin.px.fill(0); if (!ruin.tex) { ruin.tex = new THREE.DataTexture(ruin.px, N, N); ruin.tex.magFilter = ruin.tex.minFilter = THREE.LinearFilter; } ruin.tex.needsUpdate = true; cityU.uHeap.value = ruin.tex; city.C.gl = new Float32Array(city.n);
   // one skin of broken masonry over every heap, so slabs lie on something

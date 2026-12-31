@@ -7,7 +7,7 @@ const PAINTS = [['Factory', null, null, null, 0], ['Night watch', 0x15181c, 0x3a
 const save = { salvage: 0, up: {}, paint: 0, paints: [0, 1, 2], best: 0 };
 try { const d = JSON.parse(localStorage.getItem('dw_save') || '{}'); save.salvage = Math.max(0, +d.salvage || 0); for (const k in UPG) save.up[k] = clamp(Math.floor(+d.up?.[k] || 0), 0, 5); save.paint = PAINTS[d.paint] ? +d.paint : 0; if (Array.isArray(d.paints)) save.paints = [...new Set([0, 1, 2, ...d.paints.filter(i => PAINTS[i])])]; } catch (e) { for (const k in UPG) save.up[k] ??= 0; }
 const keep = () => { try { localStorage.setItem('dw_save', JSON.stringify(save)); } catch (e) { } };
-const lvl = k => Net.on ? 0 : save.up[k] || 0, upg = k => 1 + lvl(k) * UPG[k][2];      // online fights are always stock, so nobody buys a win
+const lvl = k => Net.on ? 0 : save.up[k] || 0, upg = k => (1 + lvl(k) * UPG[k][2]) * (Net.on ? 1 : RUN.m[k] || 1);      // online fights are always stock, so nobody buys a win
 let earned = 0; function earn(n) { n = Math.round(n * dif().pay); if (Net.on || G.state === 'menu' || settings.mode === 'free') return; save.salvage += n; earned += n; G.payT = 1.6; G.payN = (G.payT > 0 ? G.payN || 0 : 0) + n; keep(); }
 const paintOf = (sp, i) => { const p = PAINTS[i]; return p && p[1] !== null ? { ...sp, A: p[1], B: p[2], C: p[3] } : sp; };
 // arms: every machine's own gun is free on that machine, the rest are bought once and fit all three
@@ -26,8 +26,8 @@ function shopHtml() { armsHtml();
   $('shopCash').textContent = save.salvage + ' salvage'; const u = $('shopUp'); u.innerHTML = Object.entries(UPG).map(([k, [n, d]]) => { const l = save.up[k] || 0, c = UCOST[l]; return `<button data-u="${k}" ${l >= 5 || c > save.salvage ? 'disabled' : ''}><b>${n}</b><span>${d}</span><i class="pips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</i><em>${l >= 5 ? 'Maxed' : c + ' salvage'}</em></button>`; }).join('');
   $('shopPaint').innerHTML = PAINTS.map((p, i) => { const own = save.paints.includes(i), sp = paintOf(CHASSIS[settings.mech], i), h = c => '#' + c.toString(16).padStart(6, '0'); return `<button data-p="${i}" class="${save.paint === i ? 'sel' : ''}" ${!own && p[4] > save.salvage ? 'disabled' : ''}><i class="sw"><i style="background:${h(sp.A)}"></i><i style="background:${h(sp.B)}"></i><i style="background:${h(sp.C)}"></i></i><b>${p[0]}</b>${own ? '' : `<em>${p[4]} salvage</em>`}</button>`; }).join('');
 }
-function openShop(mid) { $('shop').hidden = false; $('shopT').textContent = mid ? `Wave ${G.wave} cleared` : 'Workshop'; $('shopGo').textContent = mid ? `Drop back in for wave ${G.wave + 1}` : 'Done'; G.shopMid = mid; shopHtml(); }
-function closeShop() { $('shop').hidden = true; if (G.shopMid) { G.shopMid = false; G.state = 'play'; lastT = performance.now(); lockMouse(); G.player.refit(); rearm(); } else if (G.state === 'menu') menuScene(); }
+function openShop(mid) { $('shop').hidden = false; $('shopT').textContent = 'Workshop'; $('shopGo').textContent = mid ? 'Back to refit' : 'Done'; G.shopMid = mid; shopHtml(); }
+function closeShop() { $('shop').hidden = true; if (G.shopMid) { G.shopMid = false; openRefit(); } else if (G.state === 'menu') menuScene(); }
 function initShop() {
   $('shop').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a) pickArm(b.dataset.a); else if (b.dataset.u) { const k = b.dataset.u, l = save.up[k] || 0, c = UCOST[l]; if (l < 5 && c <= save.salvage) { save.salvage -= c; save.up[k] = l + 1; S.buy(); } } else if (b.dataset.p) { const i = +b.dataset.p; if (!save.paints.includes(i)) { if (PAINTS[i][4] > save.salvage) return; save.salvage -= PAINTS[i][4]; save.paints.push(i); S.buy(); } save.paint = i; } else return; keep(); shopHtml(); };
   $('shopGo').onclick = closeShop; for (const b of document.querySelectorAll('[data-shop]')) b.onclick = () => { initAudio(); openShop(false); };

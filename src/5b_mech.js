@@ -17,7 +17,6 @@ function armourOn(B, bone, mat, R, { na = 8, ny = 3, a0 = 0, a1 = 6.2832, t = .8
 const rcy = (a, b, h, s = 20) => { const g = new THREE.CylinderGeometry(a, b, h, s).toNonIndexed(); g.deleteAttribute('uv'); return g; };
 const bolt = (r = .28) => cy(r, r * 1.15, .32, 6);
 // a hydraulic ram between two points: sleeve, bright rod, end lugs
-function ram(B, bone, a, b, r = .55, k = .55) { const A_ = V(...a), D = V(...b).sub(A_), L = D.length(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), D.clone().normalize())), rt = [e.x, e.y, e.z], P = t => A_.clone().addScaledVector(D, t).toArray(); B.add(bone, 'M', rcy(r, r, L * k, 12), P(k / 2), rt).add(bone, 'S', rcy(r * .58, r * .58, L * (1 - k), 10), P(k + (1 - k) / 2), rt).add(bone, 'M', rcy(r * 1.18, r * 1.18, r * .9, 12), P(k), rt).add(bone, 'M', sph(r * 1.15, 8, 6), a).add(bone, 'M', sph(r * 1.0, 8, 6), b); }
 let decTex = null; function decals_() {          // stencils: hull numbers, hazard bars, warnings
   if (decTex) return decTex; const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), r = rng(17); x.clearRect(0, 0, 1024, 512); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#cfc9ba';
   ['07', '12', '31', '66'].forEach((n, i) => { x.font = '800 190px "Saira Condensed","Arial Narrow",sans-serif'; x.fillText(n, 128 + i * 256, 118); });
@@ -40,19 +39,9 @@ function pane(B, bone, c, ctr, { fw = .22, t = .4, mx = 0, my = 0, mat = 'M' } =
   B.add(bone, 'Q', slab(Q(fu * .6, 1 - fu * .6, fv * .6, 1 - fv * .6), ctr, .03, .005, -t * .4));
 }
 // a cab from the ground up: each column is [floor x,z, sill x,z, roof x,z], front corner to back corner, mirrored to the other side
-function cabin(B, bone, m, { y0, ys, yr, cols, win, fw = .22, front = {}, side = {}, roof = m, over = .25 }) {
-  const ctr = [0, (y0 + yr) / 2, 0], pt = (i, k, s) => [s * cols[i][k * 2], [y0, ys, yr][k], cols[i][k * 2 + 1]], F = (i, j, s0, s1, o) => { B.add(bone, m, slab([pt(i, 0, s0), pt(j, 0, s1), pt(j, 1, s1), pt(i, 1, s0)], ctr, .35, .1)); const up = [pt(i, 1, s0), pt(j, 1, s1), pt(j, 2, s1), pt(i, 2, s0)]; if (o) pane(B, bone, up, ctr, { fw, ...o }); else B.add(bone, m, slab(up, ctr, .35, .1)); };
-  F(0, 0, -1, 1, front); for (let i = 0; i < cols.length - 1; i++) for (const s of [-1, 1]) F(i, i + 1, s, s, win[i] ? side : null); F(cols.length - 1, cols.length - 1, 1, -1, null);
-  for (let i = 0; i < cols.length - 1; i++) { const g = k => 1 + over / 3, q = [pt(i, 2, -1), pt(i, 2, 1), pt(i + 1, 2, 1), pt(i + 1, 2, -1)].map((p, j) => [p[0] * g(), yr + .3, p[2] + (j < 2 && i === 0 ? -over : j > 1 && i === cols.length - 2 ? over : 0)]); B.add(bone, roof, slab(q, [0, y0, 0], .42, .12)); }
-}
 // somebody has to drive it: seat, crewman and a lit panel, all at human size
-function crew(B, bone, x, y, z, screens_ = 2) {
-  B.add(bone, 'M', cbox(.8, .22, .8, .08), [x, y + .5, z]).add(bone, 'M', cbox(.8, 1.3, .2, .08), [x, y + 1.1, z + .45], [.12, 0, 0]).add(bone, 'P', cbox(.5, .72, .32, .12), [x, y + .98, z + .16]).add(bone, 'C', sph(.2, 10, 8), [x, y + 1.56, z + .1]).add(bone, 'M', cbox(.26, .12, .1, .03), [x, y + 1.55, z - .07]); for (const s of [-1, 1]) B.add(bone, 'P', cbox(.13, .13, .6, .05), [x + s * .3, y + .95, z - .12], [-.2, 0, 0]).add(bone, 'P', cbox(.18, .18, .6, .06), [x + s * .14, y + .66, z - .3]);
-  B.add(bone, 'M', cbox(2.2, .5, .4, .1), [x, y + .75, z - .95], [-.5, 0, 0]); for (let i = 0; i < screens_; i++) B.add(bone, 'E', cbox(.42, .26, .05, .01), [x + (i - (screens_ - 1) / 2) * .6, y + .98, z - .82], [-.5, 0, 0]);
-}
 // flat deck closing a ring
 function deckCap(R, y, sq, up, off = .1) { const P = [], c = ringAt(R, y), n = 32; for (let i = 0; i < n; i++) { const a = onRing(R, i / n * 6.2832, y, off, sq), b = onRing(R, (i + 1) / n * 6.2832, y, off, sq); P.push(0, y, c[3] || 0, ...(up > 0 ? [...a, ...b] : [...b, ...a])); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; }
-const wiper = (B, bone, x, y, z, a, tilt) => B.add(bone, 'K', cbox(.05, 1.1, .05, .01), [x, y, z], [tilt, 0, a]);
 function searchlight(B, bone, x, y, z, r = .5) { B.add(bone, 'M', rcy(r, r * .8, r * 1.1, 14), [x, y, z], [1.57, 0, 0]).add(bone, 'S', tor(r, r * .13, 5, 16), [x, y, z - r * .55]).add(bone, 'L', rcy(r * .8, r * .8, .06, 14), [x, y, z - r * .5], [1.57, 0, 0]).add(bone, 'M', cbox(r * .3, r * 1.4, r * .5, .05), [x, y - r * 1.1, z + r * .1]); }
 
 // ---- six machines, six bodies. Rings are [height, half width, half depth, centre z] in metres.
