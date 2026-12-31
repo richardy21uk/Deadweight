@@ -42,6 +42,7 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `6h_arsenal.js` | Incinerator, scattergun, hull shield, grapple hook |
 | `6i_lizard.js` | Bites, forepaw slams, gallop charge |
 | `6j_field.js` | Siege run: refits, air strikes, wounded kaiju, ranks |
+| `6k_run.js` | Pace throttle, running, skidding to a stop, shoulder barge |
 | `7_cockpit.js`, `7c_net.js` | Cockpit and HUD, online play |
 | `8_game.js` | Modes, waves, main loop |
 

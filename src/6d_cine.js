@@ -20,7 +20,7 @@ const DIFF = { rookie: { n: 'Rookie', d: 'Enemies hit softer and react slowly', 
 const dif = () => DIFF[settings.diff] || DIFF.veteran;
 
 // ---- keys: every action has a home key; players can move it
-const ACTIONS = [['KeyW', 'Forward'], ['KeyS', 'Back'], ['KeyA', 'Left'], ['KeyD', 'Right'], ['KeyF', 'Punch'], ['KeyX', 'Block'], ['KeyG', 'Grapple, pick up'], ['KeyE', 'Chainblade'], ['KeyQ', 'Missiles'], ['KeyR', 'Core cannon'], ['ShiftLeft', 'Dash'], ['Space', 'Jump jets'], ['KeyC', 'Coolant'], ['Tab', 'Next target'], ['KeyZ', 'Zoom'], ['KeyV', 'Outside view']];
+const ACTIONS = [['KeyW', 'Forward'], ['KeyS', 'Back'], ['KeyA', 'Left'], ['KeyD', 'Right'], ['KeyF', 'Punch'], ['KeyX', 'Block'], ['KeyG', 'Grapple, pick up'], ['KeyE', 'Chainblade'], ['KeyQ', 'Missiles'], ['KeyR', 'Core cannon'], ['ShiftLeft', 'Dash, hold to run'], ['Space', 'Jump jets'], ['KeyC', 'Coolant'], ['Tab', 'Next target'], ['KeyZ', 'Zoom'], ['KeyV', 'Outside view']];
 let keyInv = {};
 const keyOf = c => settings.binds?.[c] || c, keyName = c => c.replace(/^Key|^Digit/, '').replace('ShiftLeft', 'Shift').replace('ShiftRight', 'Right Shift').replace('ControlLeft', 'Ctrl').replace(/^Arrow/, '').replace('AltLeft', 'Alt');
 const PADN = { KeyF: 'RB', KeyX: 'LB', KeyG: 'D-PAD', KeyE: 'X', KeyQ: 'D-DOWN', KeyR: 'R3', KeyC: 'D-UP', ShiftLeft: 'B', Space: 'A' }, K = c => (pad.on && pad.used && PADN[c]) || keyName(keyOf(c)).toUpperCase();
@@ -40,6 +40,7 @@ const HINTS = [
   ['grab', () => `${K('KeyG')}  GRAPPLE WHEN YOU ARE IN CLOSE`, p => p.fired_hook > 4 && canClinch(p), p => p.act?.type === 'clinch'],
   ['cool', () => `${K('KeyC')}  FLUSH COOLANT BEFORE YOU OVERHEAT`, p => p.heat > 66, p => p.cool < 3],
   ['core', () => `${K('KeyR')}  CORE CANNON IS CHARGED`, p => G.core >= 1 && near(200), p => p.act?.type === 'core'],
+  ['run', () => `HOLD ${K('ShiftLeft')}  RUN     ${pad.used ? '' : 'MOUSE WHEEL  SET YOUR PACE'}`, p => p.seenMove && G.time > 16 && !near(170) && Math.hypot(p.vel.x, p.vel.z) > 9, p => p.gait.run > .6],
   ['dash', () => `${K('ShiftLeft')}  DASH CLEAR`, () => G.units.some(u => u.act?.type === 'charge' || u.act?.type === 'breath'), p => p.dashT > 0],
   ['cut', () => `${K('KeyE')}  CHAINBLADE. CUT A TOWER THROUGH AND IT FALLS`, p => p.fired_hook > 6 || settings.mode === 'free' && G.time > 14, p => p.act?.type === 'blade']
 ];
