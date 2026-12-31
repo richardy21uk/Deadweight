@@ -26,7 +26,7 @@ function paint(color, { metal = .35, rough = .5, panel = 2.4, wear = .5, dry = f
     c*=.8+.42*fbm3(vO*.9+13.);c=mix(c,vec3(dot(c,vec3(.33))),.16*gr);c=mix(c,vec3(.24,.235,.225),max(chip*.8,scr*.35));vec2 bg=vec2(mod(q.x+.3,1.15)-.57,e.y-.26);vec2 bh=vec2(e.x-.26,mod(q.y+.3,1.15)-.57);float bo=max(1.-smoothstep(.07,.1+fw*.4,length(bg)),1.-smoothstep(.07,.1+fw*.4,length(bh)))*lod;c=mix(c,c*.45+.03,bo*.75);pMe=mix(pMe,.9,chip);pRo=mix(pRo,.42,chip);
     { // age: bright metal rubbed through on corners, soot and oil packed into corners the rain cannot reach, street dust up the shins
     float eg=vAg.y*smoothstep(.44,.66,fi*.75+gr*.4+uWear*.06)*(.4+.6*uWear);c=mix(c,vec3(.3,.29,.275),eg*.85);pMe=mix(pMe,.95,eg);pRo=mix(pRo,.3,eg);
-    float oc=vAg.x;float gm=smoothstep(.12,.75,oc+(gr-.45)*.5);c=mix(c,c*vec3(.3,.27,.25)+vec3(.006,.005,.004),gm*.75);pRo=mix(pRo,.82,gm*.7);pMe*=1.-.6*gm;
+    float oc=vAg.x;float gm=smoothstep(.12,.75,oc+(gr-.45)*.5);c=mix(c,c*vec3(.3,.27,.25)+vec3(.006,.005,.004),gm*.55);pRo=mix(pRo,.82,gm*.7);pMe*=1.-.6*gm;
     float leak=smoothstep(.62,.7,vn2(vec2(q.x*1.3,floor(q.y*.12)*5.)))*smoothstep(.25,.6,oc)*smoothstep(.75,.3,fract(q.y*.12+.3));c=mix(c,vec3(.012,.01,.008),leak*.6);pRo=mix(pRo,.2,leak*.6);
     float du=smoothstep(30.,3.,vAg.z)*smoothstep(.3,.62,gr*.7+fi*.45)*(1.-uWet);c=mix(c,vec3(.2,.175,.145)*(.7+.5*fi),du*.55);pRo=mix(pRo,.95,du*.6);pMe*=1.-.5*du;
     float fl=smoothstep(.58,.72,fbm3(vO*.6+40.));pRo=clamp(pRo+(fl-.4)*.16,.05,1.);}
@@ -88,9 +88,9 @@ function solveLimb(up, lo, H, T, L1, L2, pole) {
 
 // ---- MECHS. Metres. A stock frame stands about 72 m to the crown.
 const CHASSIS = {
-  vanguard: { name: 'VG-7 Vanguard', role: 'All-rounder', desc: '203 mm autocannon, plasma lance, chainblade. The one on the poster.', A: 0x465663, B: 0x73787b, C: 0xa3421c, glow: 0x59c8ff, core: 0xffa640, bulk: 1, speed: 21, turn: 1.5, hp: 1, gun: 'cannon', scale: 1 },
+  vanguard: { name: 'VG-7 Vanguard', role: 'All-rounder', desc: '203 mm autocannon, plasma lance, chainblade. The one on the poster.', A: 0x344763, B: 0x73787b, C: 0xa3421c, glow: 0x59c8ff, core: 0xffa640, bulk: 1, speed: 21, turn: 1.5, hp: 1, gun: 'cannon', scale: 1 },
   bulwark: { name: 'BW-2 Bulwark', role: 'Assault', desc: 'Slowest and toughest. A coilgun that shoots through buildings.', A: 0x5d5f45, B: 0x66645b, C: 0xb0861a, glow: 0xffc04a, core: 0xff7a30, bulk: 1.22, speed: 15.5, turn: 1.15, hp: 1.4, gun: 'rail', scale: 1.06 },
-  striker: { name: 'ST-9 Striker', role: 'Skirmisher', desc: 'Light frame, fast feet, twin-barrel rotary gun. Do not stand still.', A: 0x83392c, B: 0x65676a, C: 0xb5ab98, glow: 0x7dffb0, core: 0x7dffb0, bulk: .84, speed: 27, turn: 2, hp: .78, gun: 'gat', scale: .95 },
+  striker: { name: 'ST-9 Striker', role: 'Skirmisher', desc: 'Light frame, fast feet, twin-barrel rotary gun. Do not stand still.', A: 0x93301f, B: 0x65676a, C: 0xb5ab98, glow: 0x7dffb0, core: 0x7dffb0, bulk: .84, speed: 27, turn: 2, hp: .78, gun: 'gat', scale: .95 },
   jackal: { name: 'Jackal', role: 'Raider mech', A: 0x786850, B: 0x55524c, C: 0x7a2618, glow: 0xff4030, core: 0xff4030, bulk: .82, speed: 22, turn: 1.3, hp: 0.85, gun: 'gat', scale: .9, foe: 'mech' },
   warden: { name: 'Warden', role: 'Line mech', A: 0x50545a, B: 0x74757a, C: 0x9c5e10, glow: 0xff5a28, core: 0xff5a28, bulk: 1, speed: 15, turn: .95, hp: 1.7, gun: 'cannon', scale: 1, foe: 'mech' },
   goliath: { name: 'Goliath', role: 'Assault mech', A: 0x4c3d40, B: 0x636063, C: 0x8a1622, glow: 0xff2050, core: 0xff2050, bulk: 1.28, speed: 11.5, turn: .75, hp: 2.1, gun: 'rail', scale: 1.14, foe: 'mech' }

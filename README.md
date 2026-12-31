@@ -31,6 +31,7 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `4e_cull.js` | Skips distant and off-screen street detail |
 | `5a_flesh.js`, `5a_fleshgore.js` | Kaiju: sculpted skin, breathing, necks; blood, gibs, dismemberment |
 | `5d_crawl.js` | Kaiju on four legs: lizard gait, rearing up, neck and forelimbs |
+| `5b_helm.js` | Mech heads, eye lamps and chest doors |
 | `5b_mech.js`, `5c_live.js` | Mech models; pistons, fingers, vents and other moving parts |
 | `6e_body.js` | Movement that adapts to buildings, turning a shoulder to fit gaps, hand contact, stumbles, wall impacts |
 | `6f_foes.js` | Climber, burrower, flyer, mech squad tactics, boss phases |
