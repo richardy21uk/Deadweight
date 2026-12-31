@@ -10,7 +10,7 @@ const gibs = { n: 0 }; {
 function blood(p, dir, n = 12, sp = 26, up = 8) {
   if (!goreOn()) return; const q = Q().parts, D = dir ? _bd.copy(dir).normalize() : null; for (let i = 0; i < n * q; i++) { const v = jit(sp * .55, up), k = rnd(.35, 1.25); if (D) v.addScaledVector(D, sp * k); const c = rnd(.7, 1.15); part(bloodP, p, v, { life: rnd(1.1, 2.6), s: rnd(.16, .62) * (Math.random() < .12 ? 2 : 1), a: 1, r: .2 * c, g: .006, b: .008, grav: 36, drag: .22, streak: .022, blood: Math.random() < .3 ? 1 : 0 }); }
   for (let i = 0; i < Math.min(5, n * .16) * q; i++) { const v = jit(sp * .2, 3); if (D) v.addScaledVector(D, sp * .35); part(smokeP, p, v, { life: rnd(.5, 1.2), s: 1.2, grow: 5, a: .3, r: .2, g: .012, b: .014, drag: 2.4, grav: 6, fin: .08 }); }
-  const P = G.player; if (P && !P.dead && n > 5) { const d = p.distanceTo(P.chest()); if (d < 62) { const k = (1 - d / 62) * Math.min(1, n / 40) * .5; P.gore = Math.min(1, (P.gore || 0) + k); if (d < 48 && D && !outside()) G.glassB = Math.min(.62, (G.glassB || 0) + k * .42); } }
+  const P = G.player; if (P && !P.dead && n > 5) { const d = p.distanceTo(P.chest()); if (d < 62) { const k = (1 - d / 62) * Math.min(1, n / 40) * .5; P.gore = Math.min(.4, (P.gore || 0) + k * .5); if (d < 48 && D && !outside()) G.glassB = Math.min(.62, (G.glassB || 0) + k * .42); } }
 }
 const _bd = V();
 function gib(p, v, s, kind = -1) { if (goreOn()) addDebris(p, v, s, ['#ffffff', '#ffffff', '#d8b8b0', '#c9bb9a'][kind < 0 ? kind = [0, 0, 1, 1, 2, 3][Math.random() * 6 | 0] : kind], 4 + kind); }
