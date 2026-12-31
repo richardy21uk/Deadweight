@@ -22,11 +22,13 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `2_audio.js`, `2b_sound.js`, `2c_guns.js` | Synthesised sound, music, announcer, guns and weather |
 | `2d_voices.js` | Kaiju voices, wet sounds, machinery, city ambience |
 | `3_fx.js`, `3b_blast.js` | Particles, debris, beams, fireballs, arcs, shockwaves |
+| `4a_plan.js` | City plans: street layout, what stands on each block, landmarks, exploding tanks, the big wheel |
 | `4_city.js`, `4b_fine.js` | Cities, collapse, fine damage, rubble |
 | `4c_sky.js` | Sun, moon, sky, time of day, weather |
 | `4d_street.js` | Vehicles, emergency services, people, trees, street furniture |
 | `4f_ruin.js` | Collapse: cracking bodies, dust fronts, frayed edges, glass waves, rubble mounds |
 | `5_rigs.js` | Mech and kaiju models, walk cycle |
+| `5e_inside.js` | Furnished rooms behind every wall, and the people in them |
 | `6_units.js`, `6b_melee.js`, `6c_salvage.js` | Weapons, AI, melee, workshop |
 | `6d_cine.js` | Entrances, finisher camera, difficulty, key bindings, prompts |
 | `4e_cull.js` | Skips distant and off-screen street detail |

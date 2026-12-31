@@ -1,22 +1,33 @@
 // ============================================================ CITY: every building is a grid of destructible chunks
-const CS = 8, N = 108, NY = 22, HALF = N * CS / 2, SHORE = -HALF - 14;
+const CS = 8, N = 179, NY = 22, HALF = N * CS / 2, SHORE = -HALF - 14;
 const MAPS = {
-  harbour: { name: 'Port Halcyon', blurb: 'Neon harbour district. Night, heavy storm.', seed: 11, night: 1, wet: 1, rain: 1, lit: .3, tall: 1, signs: 1, styles: [0, 1, 1, 2, 4], tint: [.93, .95, 1], mist: .62, rays: .22, grade: [[.95, 1, 1.08], [1.05, 1, .94], .16, 1.1], fog: 0x18222e, fd: .00155, fd0: .00098, sunC: 0x9fb8e8, sunI: 1.5, sunD: [-.45, .62, .5], hemi: [0x5a7498, 0x20242c, 1.5], top: 0x0a1018, hor: 0x33475a, env: .55, exp: 1.25, dust: [.15, .17, .2], storm: true },
-  meridian: { name: 'Meridian Financial', blurb: 'Glass towers at sundown. Clear skies.', seed: 77, night: .35, wet: 0, rain: 0, lit: .22, tall: 1.45, signs: .3, styles: [0, 0, 4, 4, 1], tint: [1, .97, .92], mist: .34, rays: .85, grade: [[.86, .97, 1.16], [1.08, 1, .9], .4, 1.12], fog: 0xb98f78, fd: .0007, fd0: .0007, sunC: 0xffb478, sunI: 6.4, sunD: [.55, .36, .52], hemi: [0x7f9fdc, 0x5a4a48, 1.5], top: 0x2a4f92, hor: 0xe8a070, env: .95, exp: .92, dust: [.62, .5, .4] },
-  vostra: { name: 'Old Vostra', blurb: 'Brick and smokestacks under falling ash.', seed: 205, night: .12, wet: .35, rain: 0, ash: 1, lit: .12, tall: .62, signs: .15, styles: [2, 2, 3, 1, 2], tint: [1, .93, .88], mist: .7, rays: .75, grade: [[.92, .98, 1.1], [1.07, 1.01, .92], .46, 1.05], fog: 0x8f8a86, fd: .0016, fd0: .00115, sunC: 0xffd9a8, sunI: 4.2, sunD: [-.62, .4, .5], hemi: [0x9fb0c8, 0x5a5450, 1.15], top: 0x59636f, hor: 0xc2ab94, env: .7, exp: .98, dust: [.55, .53, .5] }
+  harbour: { key: 'harbour', name: 'Port Halcyon', blurb: 'Neon harbour district. Night, heavy storm.', seed: 11, night: 1, wet: 1, rain: 1, lit: .3, tall: 1, signs: 1, styles: [0, 1, 1, 2, 4], tint: [.93, .95, 1], mist: .62, rays: .22, grade: [[.95, 1, 1.08], [1.05, 1, .94], .16, 1.1], fog: 0x18222e, fd: .00155, fd0: .00098, sunC: 0x9fb8e8, sunI: 1.5, sunD: [-.45, .62, .5], hemi: [0x5a7498, 0x20242c, 1.5], top: 0x0a1018, hor: 0x33475a, env: .55, exp: 1.25, dust: [.15, .17, .2], storm: true },
+  meridian: { key: 'meridian', name: 'Meridian Financial', blurb: 'Glass towers at sundown. Clear skies.', seed: 77, night: .35, wet: 0, rain: 0, lit: .22, tall: 1.45, signs: .3, styles: [0, 0, 4, 4, 1], tint: [1, .97, .92], mist: .34, rays: .85, grade: [[.86, .97, 1.16], [1.08, 1, .9], .4, 1.12], fog: 0xb98f78, fd: .0007, fd0: .0007, sunC: 0xffb478, sunI: 6.4, sunD: [.55, .36, .52], hemi: [0x7f9fdc, 0x5a4a48, 1.5], top: 0x2a4f92, hor: 0xe8a070, env: .95, exp: .92, dust: [.62, .5, .4] },
+  vostra: { key: 'vostra', name: 'Old Vostra', blurb: 'Brick and smokestacks under falling ash.', seed: 205, night: .12, wet: .35, rain: 0, ash: 1, lit: .12, tall: .62, signs: .15, styles: [2, 2, 3, 1, 2], tint: [1, .93, .88], mist: .7, rays: .75, grade: [[.92, .98, 1.1], [1.07, 1.01, .92], .46, 1.05], fog: 0x8f8a86, fd: .0016, fd0: .00115, sunC: 0xffd9a8, sunI: 4.2, sunD: [-.62, .4, .5], hemi: [0x9fb0c8, 0x5a5450, 1.15], top: 0x59636f, hor: 0xc2ab94, env: .7, exp: .98, dust: [.55, .53, .5] }
 };
 const groundH = (x, z) => z > SHORE ? 0 : Math.max(-20, (z - SHORE) * .3 - 5);
-const streetC = k => (13 * k + 2 - N / 2) * CS;       // centre line of street k (0..8)
 
-const cityU = { uHeap: { value: null }, uSkyH: { value: new THREE.Color() }, uSkyT: { value: new THREE.Color() }, uBlocks: { value: null }, uLit: { value: .4 } };
+const cityU = { uHeap: { value: null }, uSkyH: { value: new THREE.Color() }, uSkyT: { value: new THREE.Color() }, uAx: { value: null }, uLot: { value: null }, uLit: { value: .4 } };
 const FACADE_V = `attribute vec3 aCell;attribute vec4 aInfo;attribute float aDmg;varying vec3 vP,vN,vView;flat varying vec4 vI;varying float vDm;varying vec3 vL;varying vec2 vWp;`;
 const FACADE_F = `varying vec3 vP,vN,vView;flat varying vec4 vI;varying float vDm;varying vec3 vL;varying vec2 vWp;uniform float uLit;uniform sampler2D uHeap;uniform vec3 uSkyH,uSkyT;
 vec3 fEm;float fRo,fMe;vec2 fBump;
+float gFur=0.;vec3 rEm;
+float rbox(vec3 o,vec3 id,vec3 a,vec3 b){vec3 p=(a-o)*id,q=(b-o)*id,m=min(p,q),M=max(p,q);float n=max(max(m.x,m.y),m.z),f=min(min(M.x,M.y),M.z);return n<f&&n>0.?n:1e5;}
 vec3 roomCol(vec2 uv,vec2 sz,float dep,vec3 d,float h,out float lum){
- vec3 o=vec3(uv*sz,0.);vec3 t3=vec3(((d.x>0.?sz.x:0.)-o.x)/d.x,((d.y>0.?sz.y:0.)-o.y)/d.y,dep/max(d.z,.02));float t=min(min(t3.x,t3.y),t3.z);vec3 q=o+d*t;
+ rEm=vec3(0);vec3 o=vec3(uv*sz,0.);vec3 t3=vec3(((d.x>0.?sz.x:0.)-o.x)/d.x,((d.y>0.?sz.y:0.)-o.y)/d.y,dep/max(d.z,.02));float t=min(min(t3.x,t3.y),t3.z);vec3 q=o+d*t;
  vec3 wall=mix(vec3(.75,.7,.62),vec3(.5,.6,.68),h);wall=mix(wall,vec3(.7,.45,.35),step(.86,fract(h*7.)));vec3 c;
  if(t==t3.y)c=d.y>0.?vec3(.95)+step(.62,fract(q.x*.5))*1.5:vec3(.32,.27,.23);else if(t==t3.z){c=wall*.85;c*=1.-.75*step(q.y,1.1+h)*step(.35,fract(q.x*.45+h));}else c=wall*.6;
- lum=1.-.55*q.z/dep;return c;}
+ lum=1.-.55*q.z/dep;
+ if(gFur>.5){vec3 id=1./(d+vec3(1e-4));float h2=fract(h*13.7),h3=fract(h*41.3),h4=fract(h*97.1),w=min(sz.x*.42,1.9),bt=1e5,k;vec3 bc=c;
+  vec3 a=vec3(sz.x*(.08+.4*h2),0.,dep*(.22+.25*h3));vec3 wd=mix(vec3(.5,.36,.22),vec3(.62,.62,.6),step(.5,h4));
+  k=rbox(o,id,a+vec3(0.,.62,0.),a+vec3(w,.76,.85));if(k<bt){bt=k;bc=wd;}
+  k=rbox(o,id,a+vec3(.06,0.,.06),a+vec3(w*.3,.62,.8));if(k<bt){bt=k;bc=wd*.7;}
+  k=rbox(o,id,a+vec3(w*.45,.76,.5),a+vec3(w*.45+.6,1.18,.56));if(k<bt){bt=k;bc=vec3(.05);rEm=vec3(.25,.5,.75)*step(.35,h3);}
+  k=rbox(o,id,a+vec3(w*.4,.42,1.1),a+vec3(w*.4+.55,1.05,1.65));if(k<bt){bt=k;bc=mix(vec3(.08,.1,.14),vec3(.4,.1,.07),step(.7,h2));rEm=vec3(0);}
+  float sx=sz.x*(.1+.55*h3);k=rbox(o,id,vec3(sx,0.,dep-.55),vec3(sx+sz.x*.3,1.1+1.2*h4,dep));if(k<bt){bt=k;vec3 s=o+d*k;float hb=h21(floor(s.xy*vec2(9.,2.4)));bc=mix(wd*.6,mix(vec3(.2+.4*fract(hb*7.)),.32+.3*cos(6.28*(vec3(0.,.12,.3)+hb)),.45),step(.12,fract(s.y*2.4)));rEm=vec3(0);}
+  if(h4>.55){float px=sz.x*(.5+.32*sin(uTime*.35*h2+h*60.)),pz=dep*(.35+.3*h3);k=rbox(o,id,vec3(px-.22,0.,pz-.14),vec3(px+.22,1.42,pz+.14));if(k<bt){bt=k;vec3 s=o+d*k;bc=s.y<.8?vec3(.07,.08,.12):.12+.4*cos(6.28*(vec3(0.,.33,.67)+h2))*cos(6.28*(vec3(0.,.33,.67)+h2));rEm=vec3(0);}k=rbox(o,id,vec3(px-.12,1.46,pz-.12),vec3(px+.12,1.76,pz+.12));if(k<bt){bt=k;bc=vec3(.6,.42,.32);rEm=vec3(0);}}
+  if(bt<t){vec3 s=o+d*bt;c=bc;lum=(1.-.5*s.z/dep)*(.7+.3*clamp(s.y/1.2,0.,1.));}else rEm=vec3(0);}
+ return c;}
 `;
 const FACADE_COLOR = `
 { vec3 n=vN;float mk=floor(vI.z+.5),fi;vec2 uv;vec3 tx;
@@ -29,50 +40,59 @@ const FACADE_COLOR = `
  else if(st<1.5)base=mix(vec3(.46,.44,.41),vec3(.3,.31,.33),hs);
  else if(st<2.5)base=mix(vec3(.36,.17,.12),vec3(.5,.38,.27),hs);
  else if(st<3.5)base=mix(vec3(.24,.3,.32),vec3(.42,.3,.22),hs);
- else base=mix(vec3(.62,.6,.56),vec3(.2,.21,.24),step(.5,hs));
+ else if(st<4.5)base=mix(vec3(.62,.6,.56),vec3(.2,.21,.24),step(.5,hs));
+ else if(st<5.2)base=mix(vec3(.62,.6,.52),vec3(.5,.56,.58),hs);else if(st<5.9)base=mix(vec3(.34,.16,.11),vec3(.46,.3,.21),hs);
+ else if(st<7.5)base=mix(vec3(.5,.49,.47),vec3(.4,.4,.41),hs);else base=mix(vec3(.4,.37,.31),vec3(.33,.31,.28),hs);
  base*=uTint;
  if(abs(n.y)>.5){
-  if(ext){col=mix(vec3(.2,.2,.21),vec3(.34,.32,.3),hs)*(.6+.6*grime)*(.85+.3*fine);vec2 g=abs(fract(uv/4.)-.5);col*=1.-.35*smoothstep(.04+fw*.3,0.,.5-max(g.x,g.y))*(1.-smoothstep(.3,1.,fw));fRo=mix(.9,.25,uWet*smoothstep(.45,.6,grime));}
+  if(ext){col=mix(vec3(.2,.2,.21),vec3(.34,.32,.3),hs)*(.6+.6*grime)*(.85+.3*fine);vec2 g=abs(fract(uv/4.)-.5);col*=1.-.35*smoothstep(.04+fw*.3,0.,.5-max(g.x,g.y))*(1.-smoothstep(.3,1.,fw));fRo=mix(.9,.25,uWet*smoothstep(.45,.6,grime));
+   if(st>6.5&&st<7.5){vec2 s=uv*vec2(1.7,1.25),si=floor(s);float hh=h21(si+sd*9.);vec3 seat=mix(vec3(.5,.06,.04),vec3(.07,.16,.42),step(.5,vn2(floor(uv/9.))));vec3 cr=.45+.4*cos(6.28*(vec3(0.,.33,.67)+hh*4.));col=mix(seat*(.55+.45*step(.3,fract(s.y))),cr*.8,step(.62,hh)*step(length(fract(s)-.5),.34)*(1.-smoothstep(.3,1.2,fw)));}
+   else if(st>5.95&&st<6.5){col=vec3(.2)*(.7+.5*grime);col=mix(col,vec3(.6),step(abs(fract(uv.x/2.7)-.5),.03)*step(abs(fract(uv.y/16.)-.5),.32)*(1.-smoothstep(.2,1.,fw)));}}
   else{col=vec3(.3,.29,.27)*(.5+.7*fbm2(uv*.7+sd))*(.8+.4*fine);vec2 g=abs(fract(uv)-.5);col=mix(col,vec3(.18,.09,.06),.5*step(.46,max(g.x,g.y))*step(.45,vn2(uv*.6)));}
  if(sol&&!ext&&n.y<-.5){vec2 lg=abs(fract(uv/vec2(4.,2.667))-.5);float on=step(.45,h21(floor(uv/vec2(4.,2.667))+sd*50.))*step(.25,fract(sin(floor(uTime*7.)+sd*90.)*43.7));fEm+=vec3(1.,.93,.8)*step(lg.x,.3)*step(lg.y,.07)*on*mix(.5,2.2,uNight);}
- }else if(!ext&&sol){col=mix(vec3(.52,.49,.44),base*1.2,.35)*(.55+.6*fine)*(.7+.5*grime);float rb=step(.5,fract(uv.x*1.7))*step(.86,vn2(uv*1.3+sd*9.));col=mix(col,vec3(.17,.08,.05),rb);fRo=.95;
+ }else if(!ext&&sol){col=mix(vec3(.52,.49,.44),base*1.2,.35)*(.55+.6*fine)*(.7+.5*grime);float rb=step(.5,fract(uv.x*1.7))*step(.86,vn2(uv*1.3+sd*9.));col=mix(col,vec3(.17,.08,.05),rb);fRo=.95;fEm+=col*vec3(1.,.86,.68)*.2;
  }else if(!ext){ // torn-open interior: slabs, columns, wrecked rooms
   float fl=fract(uv.y/4.)*4.,id=floor(uv.y/4.);float slab=1.-step(.55,fl)*step(fl,3.75);float colm=step(abs(fract(uv.x/4.)-.5),.07);
-  vec3 d=normalize(vec3(dot(vView,tx),vView.y,max(-dot(vView,n),.05)));vec2 ruv=vec2(fract(uv.x/8.),fract(uv.y/4.));float lum;float hh=h21(vec2(floor(uv.x/8.)+fi*7.,id+sd*91.));
-  vec3 rc=roomCol(ruv,vec2(8.,4.),6.5,d,hh,lum);col=rc*lum*.22*(.5+.8*fbm2(uv*.9));
+  vec3 d=normalize(vec3(dot(vView,tx),vView.y,max(-dot(vView,n),.05)));vec2 ruv=vec2(fract(uv.x/8.),fract(uv.y/4.));float lum;float hh=h21(vec2(floor(uv.x/8.)+fi*7.,id+sd*91.));gFur=step(fw,.7);
+  vec3 rc=roomCol(ruv,vec2(8.,4.),6.5,d,hh,lum);col=rc*lum*mix(.34,.22,uNight)*(.6+.7*fbm2(uv*.9));fEm+=rEm*.35*(.25+.75*uNight);fEm+=rc*lum*vec3(1.,.86,.68)*mix(.2,.3,uNight)*step(.25,hh)*smoothstep(1.4,.3,fw);
   float rag=vn2(vec2(uv.x*1.3,id*7.+sd))*.42+vn2(vec2(uv.x*4.7,id*3.+sd))*.26+vn2(uv*vec2(13.,9.))*.16;colm=step(abs(fract(uv.x/4.)-.5),.055+.03*vn2(vec2(uv.y*2.3,floor(uv.x/4.)))+.014*vn2(uv*8.));slab=1.-step(.3+rag*.5,fl)*step(fl,3.8-rag*.4);
   float ag=vn2(uv*17.),ck=abs(fbm2(uv*1.7+sd*5.)-.48);vec3 cc=vec3(.42,.4,.37)*(.45+.45*fine+.35*ag*(1.-smoothstep(.03,.2,fw)))*(1.-.55*smoothstep(.02,0.,ck));cc=mix(cc,vec3(.17,.075,.045),step(.86,fract(uv.x*2.6))*step(fl,.34+.2*fine)*step(.3,vn2(vec2(floor(uv.x*2.6),id)))*(1.-smoothstep(.06,.3,fw)));col=mix(col,cc,max(slab,colm));fRo=.95;
   float em=smoothstep(.66,.8,fbm2(uv*.45+sd*7.))*(1.-slab);fEm+=vec3(1.8,.45,.08)*em*(.6+.4*sin(uTime*7.+uv.x*3.+uv.y))*.9;
   fEm+=vec3(1.,.9,.7)*step(.93,hh)*step(.4,fract(sin(floor(uTime*9.)+hh*99.)*43.))*.35*(1.-slab)*uNight;
  }else{
   vec2 ws;vec4 fr; // window module size, frame l/r/b/t (metres)
-  if(st<.5){ws=vec2(2.,4.);fr=vec4(.07,.07,.9,.08);}else if(st<1.5){ws=vec2(4.,4.);fr=vec4(.35,.35,1.2,.55);}else if(st<2.5){ws=vec2(3.2,4.);fr=vec4(.85,.85,1.05,.7);}else if(st<3.5){ws=vec2(8.,8.);fr=vec4(1.2,1.2,4.8,1.);}else{ws=vec2(2.667,4.);fr=vec4(.5,.5,.5,.35);}
-  bool shop=uv.y<5.&&st!=3.;if(shop){ws=vec2(4.,5.);fr=vec4(.18,.18,.5,1.5);}
+  if(st<.5){ws=vec2(2.,4.);fr=vec4(.07,.07,.9,.08);}else if(st<1.5){ws=vec2(4.,4.);fr=vec4(.35,.35,1.2,.55);}else if(st<2.5){ws=vec2(3.2,4.);fr=vec4(.85,.85,1.05,.7);}else if(st<3.5){ws=vec2(8.,8.);fr=vec4(1.2,1.2,4.8,1.);}else if(st<4.5){ws=vec2(2.667,4.);fr=vec4(.5,.5,.5,.35);}else if(st<5.9){ws=vec2(4.,4.);fr=vec4(1.2,1.2,1.1,.9);}else if(st<6.5){ws=vec2(8.,4.);fr=vec4(.3,.3,1.15,.35);}else if(st<7.5){ws=vec2(8.,32.);fr=vec4(1.3,1.3,.3,26.4);}else{ws=vec2(4.,8.);fr=vec4(1.2,1.2,1.6,.7);}
+  bool deck=st>5.95&&st<7.5,stk=st>2.3&&st<2.5,shop=!stk&&uv.y<5.&&(st<2.5||abs(st-4.)<.45);if(shop){ws=vec2(4.,5.);fr=vec4(.18,.18,.5,1.5);}
   vec2 c=uv/ws,id=floor(c),f=fract(c)*ws;float hw=h21(id+vec2(sd*317.+fi*19.,sd*77.)),hr=h21(vec2(floor(id.x/3.),id.y)+vec2(sd*517.+fi*23.,3.));
-  vec2 lo=smoothstep(fr.xz-fw*.6,fr.xz+fw*.6,f),hi=smoothstep(ws-fr.yw+fw*.6,ws-fr.yw-fw*.6,f);float win=lo.x*lo.y*hi.x*hi.y;
-  float lod=smoothstep(.35,1.6,fw);float avg=(ws.x-fr.x-fr.y)*(ws.y-fr.z-fr.w)/(ws.x*ws.y);win=mix(win,avg,lod);
+  vec2 lo=smoothstep(fr.xz-fw*.6,fr.xz+fw*.6,f),hi=smoothstep(ws-fr.yw+fw*.6,ws-fr.yw-fw*.6,f);float win=lo.x*lo.y*hi.x*hi.y;if(st>7.5){float ar=ws.y-fr.w-1.6;win*=1.-step(ar,f.y)*step(.8*(1.-(f.y-ar)/1.6),abs(f.x-2.));}
+  float lod=smoothstep(.35,1.6,fw);float avg=(ws.x-fr.x-fr.y)*(ws.y-fr.z-fr.w)/(ws.x*ws.y);win=mix(win,avg,lod);if(stk)win=0.;
   // walls
   vec3 wc=base*(.72+.5*grime);
-  if(st>1.5&&st<2.5){vec2 b=uv*vec2(1.6,4.);b.x+=.5*mod(floor(b.y),2.);vec2 bf=abs(fract(b)-.5);float m=smoothstep(.44,.5,max(bf.x,bf.y));wc*=mix(mix(.8+.4*h21(floor(b)),.62,m),.85,smoothstep(.1,.4,fw));wc=mix(wc,vec3(.5,.47,.42)*uTint,step(3.55,f.y)*step(.6,hs)*(1.-lod));}
+  if((st>1.5&&st<2.5)||(st>5.2&&st<5.9)){vec2 b=uv*vec2(1.6,4.);b.x+=.5*mod(floor(b.y),2.);vec2 bf=abs(fract(b)-.5);float m=smoothstep(.44,.5,max(bf.x,bf.y));wc*=mix(mix(.8+.4*h21(floor(b)),.62,m),.85,smoothstep(.1,.4,fw));wc=mix(wc,vec3(.5,.47,.42)*uTint,step(3.55,f.y)*step(.6,hs)*(1.-lod));}
   else if(st>2.5&&st<3.5){float r=sin(uv.x*9.);wc*=.85+.2*r*(1.-smoothstep(.1,.35,fw));wc=mix(wc,vec3(.28,.12,.06),smoothstep(.5,.75,fbm2(uv*vec2(.5,.12)+sd*9.)));fRo=.6;fMe=.35;}
+  else if(st>4.5&&st<5.2){wc*=1.-.28*smoothstep(.82,1.,fract(uv.y*3.2))*(1.-smoothstep(.06,.3,fw));}
   else if(st<.5){fRo=.35;fMe=.6;}
+  else if(st>6.5&&st<7.5){float rb=abs(fract(uv.x/2.)-.5);wc*=mix(1.,.62+.5*smoothstep(.1,.3,rb),step(7.,uv.y)*(1.-lod));wc=mix(wc,mix(vec3(.5,.06,.04),vec3(.07,.16,.42),step(.5,fract(uv.x/64.))),step(24.,uv.y)*step(uv.y,28.5));wc=mix(wc,vec3(.7),step(22.8,uv.y)*step(uv.y,23.6));fEm+=vec3(1.,.9,.7)*step(22.8,uv.y)*step(uv.y,23.6)*uNight*1.4;}
   else{vec2 pj=abs(fract(uv/vec2(4.,4.))-.5);wc*=1.-.3*smoothstep(.485-fw*.2,.5,max(pj.x,pj.y))*(1.-lod);}
   wc*=1.-.45*smoothstep(.45,.85,vn2(vec2(uv.x*.9,uv.y*.05+sd*5.)))*(1.-smoothstep(0.,30.,fw*20.)*.3); // rain streaks
   // recessed frame shading
   float edge=(1.-lod)*win;vec2 dl=f-fr.xz,dh=ws-fr.yw-f;fBump=(smoothstep(.22,0.,dl)-smoothstep(.22,0.,dh))*edge;
   // glass and the room behind it
-  vec3 d=normalize(vec3(dot(vView,tx),vView.y,max(-dot(vView,n),.05)));float lum;vec3 rc=roomCol(fract(c),ws,shop?7.:5.,d,hr,lum);rc=mix(rc,vec3(.42),lod);
+  vec3 d=normalize(vec3(dot(vView,tx),vView.y,max(-dot(vView,n),.05)));float lum;gFur=win*step(fw,.16);vec3 rc=roomCol(fract(c),ws,shop?7.:5.,d,hr,lum);vec3 rE=rEm;rc=mix(rc,vec3(.42),lod);
   float litv=step(1.-uLit*vI.w*(shop?1.7:1.),mix(hr,hw,.35));litv=mix(litv,uLit*.8,smoothstep(1.2,3.,fw));
   float flick=1.-step(.985,hw)*step(.5,fract(uTime*(1.+hw*3.)));vec3 lc=mix(vec3(1.,.72,.42),vec3(.72,.88,1.),step(.62,fract(hr*9.)));if(shop)lc=mix(lc,.5+.5*cos(6.28*(vec3(0.,.33,.67)+hr*3.)),.55);
   float blind=step(fract(c).y,1.-.55*step(.6,fract(hw*17.)))*.75+.25;
   vec3 gc=mix(vec3(.02,.028,.035),rc*.09,.7);if(st<.5)gc=mix(gc,mix(vec3(.02,.07,.09),vec3(.06,.05,.03),hs),.55);
+  if(st>4.5&&st<5.9){vec2 e=abs(f-vec2(2.,2.15))-vec2(.8,1.);float q=max(e.x,e.y);wc=mix(wc,vec3(.72,.71,.68),step(0.,q)*step(q,.2)*(1.-lod));gc=mix(gc,vec3(.5),step(abs(f.x-2.),.05)*(1.-lod));}
+  if(deck)gc=rc*lum*.16+vec3(1.,.95,.8)*step(3.35,f.y)*step(abs(f.x-4.),1.2)*.3*uNight;
   // breakage
   float br=smoothstep(.12,.75,vDm);float smashed=step(hw,br*1.3);vec2 sh=f-ws*.5;float jag=step(.35+.4*vn2(vec2(atan(sh.y,sh.x)*3.,hw*50.)),length(sh/ws)*1.4);
   float hole=smashed*(1.-jag*.8)*(1.-lod*.5);gc=mix(gc,vec3(.006),hole);
   col=mix(wc,gc,win);fRo=mix(fRo,mix(st<.5?.06:.12,.95,hole),win);fMe=mix(fMe,0.,win);
-  {vec2 wq=vec2(h21(id+sd*71.),h21(id+sd*13.+5.))-.5;float ey=d.y+wq.y*.07+(vn2(uv*.8+wq*40.)-.5)*.035,ex=d.x/max(d.z,.2)+wq.x*.12;float sk=.02+.3*vn2(vec2(ex*2.3+sd*37.+fi*9.,3.))+.16*step(.5,vn2(vec2(floor(ex*7.+sd*90.),7.)));vec3 sky=mix(uSkyH,uSkyT,clamp(ey*1.5,0.,1.));vec3 bd=uSkyH*(.2+.14*step(.5,fract(ey*26.))*step(.4,fract(ex*11.)));sky=mix(sky*.95,bd,smoothstep(sk+.015,sk-.015,ey));sky=mix(vec3(dot(sky,vec3(.3,.59,.11))),sky,.55);float fre=(st<.5?.3:.17)+.7*pow(1.-clamp(d.z,0.,1.),4.);fEm+=sky*fre*win*(1.-hole)*(1.-.5*uWet);}
-  fEm+=win*(1.-hole)*litv*flick*blind*rc*lum*lc*mix(.12,1.15,uNight)*(shop?1.5:1.);
-  if(st>3.5){float fin=smoothstep(.12+fw,.12,min(f.x,ws.x-f.x));col=mix(col,base*1.1,fin*(1.-lod));}
+  {vec2 wq=vec2(h21(id+sd*71.),h21(id+sd*13.+5.))-.5;float ey=d.y+wq.y*.07+(vn2(uv*.8+wq*40.)-.5)*.035,ex=d.x/max(d.z,.2)+wq.x*.12;float sk=.02+.3*vn2(vec2(ex*2.3+sd*37.+fi*9.,3.))+.16*step(.5,vn2(vec2(floor(ex*7.+sd*90.),7.)));vec3 sky=mix(uSkyH,uSkyT,clamp(ey*1.5,0.,1.));vec3 bd=uSkyH*(.2+.14*step(.5,fract(ey*26.))*step(.4,fract(ex*11.)));sky=mix(sky*.95,bd,smoothstep(sk+.015,sk-.015,ey));sky=mix(vec3(dot(sky,vec3(.3,.59,.11))),sky,.55);float fre=deck?0.:(st<.5?.3:.17)+.7*pow(1.-clamp(d.z,0.,1.),4.);fEm+=sky*fre*win*(1.-hole)*(1.-.5*uWet);}
+  fEm+=win*(1.-hole)*litv*flick*blind*rc*lum*lc*mix(.12,1.15,uNight)*(shop?1.5:1.)*(deck||st>7.5?.12:1.);
+  fEm+=win*(1.-hole)*rE*.5*mix(.15,1.,uNight);if(st>7.5)fEm+=win*(1.-hole)*(.5+.5*cos(6.28*(vec3(0.,.33,.67)+h21(floor(uv*vec2(1.6,1.1))+sd*9.))))*mix(.05,.9,uNight)*(1.-lod*.6);
+  if(st>3.5&&st<4.5){float fin=smoothstep(.12+fw,.12,min(f.x,ws.x-f.x));col=mix(col,base*1.1,fin*(1.-lod));}
   float cr=abs(fbm2(uv*.55+sd*3.)-.5);col=mix(col,vec3(.03),smoothstep(.03*br,0.,cr)*step(.05,vDm)*(1.-win*.5));
   if(shop){float un=floor(uv.x/12.),h1=h21(vec2(un+fi*31.,sd*57.)),near_=1.-smoothstep(.05,.3,fw);vec3 ac=.5+.5*cos(6.28*(vec3(0.,.3,.6)+h1*5.+sd));
    float fa=step(3.55,uv.y)*step(uv.y,4.75),ux=mod(uv.x,12.);vec3 fc=mix(ac*.28,vec3(.05),step(.6,h1));vec2 g=vec2((ux-1.6)/.62,(uv.y-3.8)/.14);vec2 gi_=floor(g*vec2(4.,1.));float ch=floor(g.x),nl=4.+floor(h1*9.);float cx_=mod(gi_.x,4.);float bit=step(.42,h21(vec2(ch*5.+min(cx_,2.),gi_.y)+sd*13.+un))*step(cx_,2.5)*step(0.,g.x)*step(ch,nl)*step(0.,gi_.y)*step(gi_.y,4.);fc=mix(fc,mix(vec3(.85,.82,.75),ac+.25,step(.5,fract(h1*7.))),bit*near_);col=mix(col,fc,fa);fEm+=(ac+.3)*(bit*near_*2.2+.1)*fa*step(.3,h1)*mix(.12,1.,uNight);
@@ -121,37 +141,26 @@ function signAtlas() {
 }
 
 const PROP_R = { ac: 520, para: 640, jag: 420, rubble: 460, balc: 430, fesc: 430, wac: 320, band: 560 };
-function buildCity(map) { cullers.length = 0;
+function buildCity(map) { cullers.length = 0; layOut(map);
   if (city.root) { scene.remove(city.root); city.root.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); }
   const R = rng(map.seed), root = city.root = new THREE.Group(); scene.add(root); grid = new Int32Array(N * NY * N).fill(-1);
   city.map = map; city.b = []; city.dirty = new Set(); city.falling = []; city.loose = []; city.budget = 0; cityU.uLit.value = map.lit;
-  const cx = [], cy = [], cz = [], cb = [], parks = new Uint8Array(64 * 4);
-  let ins = [0, N, 0, N]; const R9 = rng(map.seed + 99);     // building lines step back by different amounts, so streets run from 32 to 48 metres
-  const add = (x0, z0, w, d, h, style, inside) => {
-    if (w < 2 || d < 2) return; h = clamp(Math.round(h), 1, NY - 1); const id = city.b.length, b = { id, x0, z0, w, d, h, style, seed: R(), lit: .5 + R(), orig: new Int32Array(NY), lv: new Int32Array(NY), sx: new Float64Array(NY), sz: new Float64Array(NY), ox: new Float64Array(NY), oz: new Float64Array(NY), alive: 0, total: 0, first: cx.length, down: false }; city.b.push(b);
-    for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { if (inside && !inside(x, y, z)) continue; const X = x0 + x, Z = z0 + z; if (X < ins[0] || X > ins[1] || Z < ins[2] || Z > ins[3]) continue; if (grid[gi(X, y, Z)] >= 0) continue; grid[gi(X, y, Z)] = cx.length; cx.push(X); cy.push(y); cz.push(Z); cb.push(id); b.orig[y]++; b.sx[y] += X; b.sz[y] += Z; b.total++; }
-    for (let y = 0; y < NY; y++) { b.lv[y] = b.orig[y]; b.ox[y] = b.sx[y]; b.oz[y] = b.sz[y]; } b.alive = b.total; b.last = cx.length;
+  const cx = [], cy = [], cz = [], cb = [];
+  const add = (x0, z0, w, d, h, style, inside, x_ = {}) => {
+    h = clamp(Math.round(h), 1, NY - 1); const id = city.b.length, b = { id, x0, z0, w, d, h, style, seed: R(), lit: .5 + R(), x: x_, sv: x_.stack ? 2.4 : style === 5 && x_.brick ? 5.5 : style, use: x_.school ? 'school' : x_.hall ? (style === 8 ? 'pews' : 'works') : x_.deck ? 'deck' : x_.low || x_.shops ? 'shop' : [0, 'office', 'flat', 'works', 'office', 'flat', 'deck', 'stand', 'pews'][style] || 'office', dz: -1, orig: new Int32Array(NY), lv: new Int32Array(NY), sx: new Float64Array(NY), sz: new Float64Array(NY), ox: new Float64Array(NY), oz: new Float64Array(NY), alive: 0, total: 0, first: cx.length, down: false }; city.b.push(b);
+    for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { if (inside && !inside(x, y, z)) continue; const X = x0 + x, Z = z0 + z; if (X < 0 || Z < 0 || X >= N || Z >= N) continue; if (grid[gi(X, y, Z)] >= 0) continue; grid[gi(X, y, Z)] = cx.length; cx.push(X); cy.push(y); cz.push(Z); cb.push(id); b.orig[y]++; b.sx[y] += X; b.sz[y] += Z; b.total++; }
+    for (let y = 0; y < NY; y++) { b.lv[y] = b.orig[y]; b.ox[y] = b.sx[y]; b.oz[y] = b.sz[y]; } b.alive = b.total; b.last = cx.length; { const q = ST.bz.find(q => z0 >= q.a && z0 < q.a + q.n); if (q && z0 + d / 2 > q.a + q.n / 2) b.dz = 1; } if (style === 1 && b.seed > .55) b.use = 'flat';
   };
-  for (let bj = 0; bj < 8; bj++) for (let bi = 0; bi < 8; bi++) {
-    const x0 = 4 + 13 * bi, z0 = 4 + 13 * bj, sb = f => f || R9() < .62 ? 1 : 0; ins = [x0 + sb(bi === 4), x0 + 8 - sb(bi === 3), z0 + sb(), z0 + 8 - sb()]; const dc = Math.hypot(bi - 3.5, bj - 3) / 5, hb = lerp(15, 5, clamp(dc, 0, 1)) * map.tall, r = R(), st = () => map.styles[R() * map.styles.length | 0], hh = (k = 1) => hb * k * (.6 + R() * .75);
-    if (r < .09 || (bi === 3 && bj === 7) || (bi === 4 && bj === 3)) { parks[(bj * 8 + bi) * 4] = 255; if (bi === 4 && bj === 3) add(x0 + 3, z0 + 3, 3, 3, 11 * map.tall, 1, (x, y, z) => y < 3 || (y < 8 ? (x === 1 || z === 1) : x === 1 && z === 1)); continue; }
-    if (r < .34 && hb > 7) { const h = hh(1.35), s1 = h * .55, s2 = h * .82; add(x0, z0, 9, 9, h, st(), (x, y, z) => { const e = Math.min(x, z, 8 - x, 8 - z); return y < 2 ? true : y < s1 ? e >= 1 : y < s2 ? e >= 2 : e >= 3; }); }
-    else if (r < .48) { const h = hh(1.2), a = st(); add(x0, z0, 9, 9, h, a, (x, y, z) => y < 2 || ((x < 4 && z < 4) || (x > 4 && z > 4 && y < h * .8)) || (y === (h * .5 | 0) && Math.abs(x - z) < 2)); }
-    else if (r < .62) { const s = st(); add(x0, z0, 9, 3, hh(.7), s); add(x0, z0 + 3, 3, 6, hh(.6), s); add(x0 + 5, z0 + 5, 4, 4, hh(1), st()); }
-    else if (r < .78) for (const [a, b] of [[0, 0], [5, 0], [0, 5], [5, 5]]) add(x0 + a, z0 + b, 4, 4, hh(.95), st(), R() < .4 ? (x, y, z) => y < hb * .5 || (x > 0 && z > 0) : null);
-    else if (r < .9) { add(x0, z0, 4, 9, hh(1), st()); add(x0 + 5, z0, 4, 5, hh(.8), st()); add(x0 + 5, z0 + 6, 4, 3, hh(.5), st()); }
-    else for (const a of [0, 3, 6]) for (const b of [0, 5]) add(x0 + a, z0 + b, 3, 4, hh(.55), st());
-  }
+  fillBlocks(map, R, add);
   // chunk state
   const n = city.n = cx.length, C = city.C = { x: Int16Array.from(cx), y: Int16Array.from(cy), z: Int16Array.from(cz), b: Int16Array.from(cb), hp: new Float32Array(n), max: new Float32Array(n), ext: new Uint8Array(n), sec: new Int16Array(n), slot: new Int32Array(n).fill(-1), alive: new Uint8Array(n).fill(1) };
-  city.props = new Map(); const SEC = 4, sc = N / SEC, cnt = new Int32Array(SEC * SEC);
-  for (let i = 0; i < n; i++) { const b = city.b[C.b[i]]; C.hp[i] = C.max[i] = [70, 105, 85, 65, 95][b.style] * (1 + .25 * (C.y[i] < 2)); C.sec[i] = Math.min(SEC - 1, C.x[i] / sc | 0) + SEC * Math.min(SEC - 1, C.z[i] / sc | 0); cnt[C.sec[i]]++; NB.forEach((d, f) => { const x = C.x[i] + d[0], y = C.y[i] + d[1], z = C.z[i] + d[2]; const o = y < 0 ? -2 : x < 0 || z < 0 || x >= N || z >= N || y >= NY ? -1 : grid[gi(x, y, z)]; if (o === -1 || (o >= 0 && C.b[o] !== C.b[i])) C.ext[i] |= 1 << f; }); }
+  city.props = new Map(); const SEC = 6, sc = N / SEC, cnt = new Int32Array(SEC * SEC);
+  for (let i = 0; i < n; i++) { const b = city.b[C.b[i]]; C.hp[i] = C.max[i] = [70, 105, 85, 65, 95, 34, 95, 110, 115][b.style] * (b.x.tough || 1) * (1 + .25 * (C.y[i] < 2)); C.sec[i] = Math.min(SEC - 1, C.x[i] / sc | 0) + SEC * Math.min(SEC - 1, C.z[i] / sc | 0); cnt[C.sec[i]]++; NB.forEach((d, f) => { const x = C.x[i] + d[0], y = C.y[i] + d[1], z = C.z[i] + d[2]; const o = y < 0 ? -2 : x < 0 || z < 0 || x >= N || z >= N || y >= NY ? -1 : grid[gi(x, y, z)]; if (o === -1 || (o >= 0 && C.b[o] !== C.b[i])) C.ext[i] |= 1 << f; }); }
   city.sec = []; for (let s = 0; s < SEC * SEC; s++) city.sec.push(facadeMesh(Math.max(1, cnt[s]), root));
   for (let i = 0; i < n; i++) if (exposed(i)) showChunk(i);
   city.sec.forEach(m => m.computeBoundingSphere());
   city.fall = facadeMesh(3500, root); city.fall.count = 3500; city.fall.frustumCulled = false; city.fall.free = []; for (let i = 3499; i >= 0; i--) { city.fall.setMatrixAt(i, _m4.makeScale(0, 0, 0)); city.fall.free.push(i); }
-  // block type lookup for the ground shader
-  cityU.uBlocks.value?.dispose(); const bt = new THREE.DataTexture(parks, 8, 8); bt.needsUpdate = true; cityU.uBlocks.value = bt; city.parks = parks;
+  lotTexture();
   resetFine(root); resetRuin(root); buildProps(map, R, root); buildGround(map, root); buildSkyline(map, R, root); buildTraffic(map, R, root); buildSky(map);
 }
 function facadeMesh(cap, root) {
@@ -160,7 +169,7 @@ function facadeMesh(cap, root) {
 }
 const cpos = (i, o = V()) => { const C = city.C; return o.set((C.x[i] + .5) * CS - HALF, (C.y[i] + .5) * CS, (C.z[i] + .5) * CS - HALF); };
 function exposed(i) { const C = city.C; for (let f = 0; f < 6; f++) { const d = NB[f], x = C.x[i] + d[0], y = C.y[i] + d[1], z = C.z[i] + d[2]; if (y < 0) continue; if (x < 0 || z < 0 || x >= N || z >= N || y >= NY || grid[gi(x, y, z)] < 0 || fine.map.has(grid[gi(x, y, z)])) return true; } return false; }
-function writeInfo(m, s, i) { const C = city.C, b = city.b[C.b[i]], a = m.geometry.attributes; a.aCell.setXYZ(s, (C.x[i] - b.x0 + .5) * CS, (C.y[i] + .5) * CS, (C.z[i] - b.z0 + .5) * CS); a.aInfo.setXYZW(s, b.seed, b.style, C.ext[i], b.lit); a.aDmg.setX(s, Math.max(C.gl ? C.gl[i] : 0, 1 - C.hp[i] / C.max[i])); a.aCell.needsUpdate = a.aInfo.needsUpdate = a.aDmg.needsUpdate = true; }
+function writeInfo(m, s, i) { const C = city.C, b = city.b[C.b[i]], a = m.geometry.attributes; a.aCell.setXYZ(s, (C.x[i] - b.x0 + .5) * CS, (C.y[i] + .5) * CS, (C.z[i] - b.z0 + .5) * CS); a.aInfo.setXYZW(s, b.seed, b.sv, C.ext[i], b.lit); a.aDmg.setX(s, Math.max(C.gl ? C.gl[i] : 0, 1 - C.hp[i] / C.max[i])); a.aCell.needsUpdate = a.aInfo.needsUpdate = a.aDmg.needsUpdate = true; }
 function showChunk(i) { const C = city.C, m = city.sec[C.sec[i]]; if (C.slot[i] >= 0 || fine.map.has(i)) return; const s = C.slot[i] = m.count++; m.setMatrixAt(s, _m4.makeTranslation(cpos(i, _p))); m.instanceMatrix.needsUpdate = true; writeInfo(m, s, i); }
 function hideChunk(i) { const C = city.C, m = city.sec[C.sec[i]]; if (C.slot[i] < 0) return; m.setMatrixAt(C.slot[i], _m4.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; C.slot[i] = -1; }
 
@@ -184,12 +193,12 @@ function buildProps(map, R, root) {
   mk('fesc', G1(...[-4, 0].flatMap(y => [colGeo(box(6, .12, 1.8, 0, y + .8, -CS / 2 - .95), .13, .1, .09), ...rail(6, 1.8, y + 1.9), colGeo(new THREE.BoxGeometry(.9, .1, 5).rotateX(-.98).rotateY(1.57).translate(y ? 1 : -1, y + 2.8, -CS / 2 - 1.1), .13, .1, .09)])), 1300);
   mk('wac', G1(...[[-2.4, -2.4], [1.6, -2.4], [-1.2, 1.6], [2.8, 1.6]].flatMap(([a, y]) => [colGeo(box(1.1, .8, .7, a, y, -CS / 2 - .35), .46, .46, .44), colGeo(box(.8, .55, .06, a, y, -CS / 2 - .72), .1, .1, .1)]), colGeo(box(.16, CS, .16, 3.6, 0, -CS / 2 - .12), .24, .22, .2)), 2200);
   mk('band', G1(colGeo(box(CS + .9, .7, 1, 0, CS / 2 - .4, -CS / 2 - .1), .5, .48, .45), colGeo(box(CS + .5, .35, .6, 0, CS / 2 - .9, -CS / 2 - .1), .4, .38, .36)), 3600);
-  const C = city.C, SIDE = [[32, 0], [16, Math.PI], [2, Math.PI / 2], [1, -Math.PI / 2]];
-  for (const b of city.b) { const every_ = 3 + (b.id % 3), col = b.id % 2; for (let i = b.first; i < b.last; i++) { const y = C.y[i]; if (y < 1 || !(C.ext[i] & 51)) continue; for (const [bit, ry] of SIDE) if (C.ext[i] & bit) { cpos(i, _p); const u = ry === 0 || ry === Math.PI ? C.x[i] : C.z[i]; if (b.style === 2) { if (y % 2 === 1 && b.id % 3 === 0 && u % 3 === col) prop('fesc', i, _p, ry, 1); else if (u % 2 === col && b.id % 3 !== 0) prop('balc', i, _p, ry, 1); else if (R() < .14) prop('wac', i, _p, ry, 1); } else if (b.style === 1 && R() < .16) prop('wac', i, _p, ry, 1); if (b.style > 0 && b.style !== 3 && (y % every_ === 0 || y === 1)) prop('band', i, _p, ry, 1); } } }
+  roofKinds(mk); const C = city.C, SIDE = [[32, 0], [16, Math.PI], [2, Math.PI / 2], [1, -Math.PI / 2]];
+  for (const b of city.b) { const every_ = 3 + (b.id % 3), col = b.id % 2; if (b.x.stack) continue; for (let i = b.first; i < b.last; i++) { const y = C.y[i]; if (y < 1 || !(C.ext[i] & 51)) continue; for (const [bit, ry] of SIDE) if (C.ext[i] & bit) { cpos(i, _p); const u = ry === 0 || ry === Math.PI ? C.x[i] : C.z[i]; if (b.style === 2) { if (y % 2 === 1 && b.id % 3 === 0 && u % 3 === col) prop('fesc', i, _p, ry, 1); else if (u % 2 === col && b.id % 3 !== 0) prop('balc', i, _p, ry, 1); else if (R() < .14) prop('wac', i, _p, ry, 1); } else if (b.style === 1 && R() < .16) prop('wac', i, _p, ry, 1); if (b.style > 0 && b.style !== 3 && b.style < 5 && (y % every_ === 0 || y === 1)) prop('band', i, _p, ry, 1); } } }
   for (const b of city.b) {
-    let big = false; for (let i = b.last - 1; i >= b.first; i--) {
+    roofTops(b); if (b.style >= 5 && b.style !== 6) continue; const plain = b.x.stack || b.x.roof || b.x.mast; let big = !!plain || b.x.low || b.style === 6; for (let i = b.last - 1; i >= b.first; i--) {
       const x = C.x[i], y = C.y[i], z = C.z[i]; if (!(C.ext[i] & 4)) { if (y > 0 && y < 7 && map.signs) signs(i); continue; } cpos(i, _p); _p.y += CS / 2;
-      if (b.style !== 3 || R() < .5) for (const [bit, ry] of [[32, 0], [16, Math.PI], [2, Math.PI / 2], [1, -Math.PI / 2]]) if (C.ext[i] & bit) prop('para', i, _p, ry, 1);
+      if (plain) continue; if (b.style !== 3 || R() < .5) for (const [bit, ry] of [[32, 0], [16, Math.PI], [2, Math.PI / 2], [1, -Math.PI / 2]]) if (C.ext[i] & bit) prop('para', i, _p, ry, 1);
       const inner = !(C.ext[i] & 51); if (!big && (inner || R() < .3)) { big = true; prop(R() < .45 && b.h > 7 ? 'mast' : 'tank', i, _p, R() * 6, .9 + R() * .5); } else if (R() < .42) prop('ac', i, _p, (R() * 4 | 0) * Math.PI / 2, .8 + R() * .35);
       if (y > 0 && y < 7 && map.signs) signs(i);
     }
@@ -197,6 +206,7 @@ function buildProps(map, R, root) {
   function signs(i) { for (const [bit, dx, dz, ry] of [[1, 1, 0, Math.PI / 2], [2, -1, 0, -Math.PI / 2], [16, 0, 1, 0], [32, 0, -1, Math.PI]]) if ((C.ext[i] & bit) && R() < .05 * map.signs) { cpos(i, _p); _p.x += dx * 4.3; _p.z += dz * 4.3; const s = prop('sign', i, _p, ry, 1, [4 + R() * 3.5, 3 + R() * 6, 6]); if (s >= 0) propKinds.sign.geometry.attributes.aS.setX(s, R() * 16 | 0); } }
 }
 function prop(kind, i, p, ry, s, sv) { const m = propKinds[kind]; let k; if (m.ring !== undefined) { k = m.ring++ % m.instanceMatrix.count; m.count = Math.max(m.count, k + 1); } else { if (m.count >= m.instanceMatrix.count) return -1; k = m.count++; } _q.setFromAxisAngle(_ax.set(0, 1, 0), ry); m.setMatrixAt(k, _m4.compose(p, _q, sv ? _s.set(...sv) : _s.setScalar(s))); m.instanceMatrix.needsUpdate = true; let l = city.props.get(i); if (!l) city.props.set(i, l = []); l.push(kind, k); return k; }
+function dropDoor(i) { const l = city.props.get(i); if (l) for (let a = 0; a < l.length; a += 2) if (l[a] === 'door') { propKinds.door.setMatrixAt(l[a + 1], _m4.makeScale(0, 0, 0)); propKinds.door.instanceMatrix.needsUpdate = true; } }
 function dropProps(i) { const l = city.props.get(i); if (!l) return; for (let a = 0; a < l.length; a += 2) { const m = propKinds[l[a]]; m.setMatrixAt(l[a + 1], _m4.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; if (!['para', 'jag', 'band', 'wac'].includes(l[a]) && city.budget < 60) { cpos(i, _p); _p.y += 5; const q = _p.clone(); addDebris(q, V(rnd(-9, 9), 8, rnd(-9, 9)), 2.6, .4, 1); if (l[a] === 'sign') sparks(q, 14, [1, 2, 3], 25); } } city.props.delete(i); }
 
 // ---- damage and structural collapse
@@ -210,21 +220,22 @@ function removeChunk(i) {
   NB.forEach((d, f) => { const x = C.x[i] + d[0], yy = y + d[1], z = C.z[i] + d[2]; if (x < 0 || z < 0 || yy < 0 || x >= N || z >= N || yy >= NY) return; const o = grid[gi(x, yy, z)]; if (o < 0) return; if (fine.map.has(o)) return; showChunk(o); if (f !== 2 && f !== 3 && C.b[o] === C.b[i] && Math.random() < .8) { cpos(o, _p); _p.x -= d[0] * 4; _p.z -= d[2] * 4; prop('jag', o, _p.clone(), Math.atan2(-d[0], -d[2]), 1); } });
 }
 function destroyChunk(i, dir, pw = 1) {
-  cpos(i, _p); const p = _p.clone(), st = city.b[city.C.b[i]].style; removeChunk(i); if (city.budget < 40) frayRound(i, clamp(.7 + pw * .25, .7, 1.3)); wreck(p, dir, pw, st);
+  cpos(i, _p); const p = _p.clone(), st = city.b[city.C.b[i]].style; evacuate(city.b[city.C.b[i]], p); removeChunk(i); if (city.budget < 40) frayRound(i, clamp(.7 + pw * .25, .7, 1.3)); wreck(p, dir, pw, st);
 }
 // rubble stays where it lands and piles up
 function rubble(x, z, st) {
   if (groundH(x, z) < 0) return; const m = propKinds.rubble, H = addHeap(x, z, 1.25); layDust(x, z, 26, .16); if (H > 8.9) return; const k = m.ring++ % m.instanceMatrix.count; m.count = Math.max(m.count, k + 1); const s = rnd(.8, 1.35);
   m.setMatrixAt(k, _m4.compose(_p.set(x + rnd(-3, 3), H - 1.5, z + rnd(-3, 3)), _q.setFromEuler(new THREE.Euler(rnd(-.15, .15), rnd(6.28), rnd(-.15, .15))), _s.set(s, s * rnd(.8, 1.4), s))); if (st === 2) _c.setRGB(1.15, .62, .5); else _c.setScalar(rnd(.75, 1.15)); m.setColorAt(k, _c); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
 }
-const WCOL = [.3, .45, null, .3, .5];
+const WCOL = [.3, .45, null, .3, .5, .55, .42, .45, .4];
 function wreck(p, dir, pw, st) {
   if (p.y < 14 && Math.random() < .75) rubble(p.x, p.z, st);
   if (city.budget++ > 26) { if (Math.random() < .25) addDebris(p, V(rnd(-8, 8), rnd(-5, 5), rnd(-8, 8)), rnd(2, 3.5)); return; }
-  const k = city.budget > 12 ? 2 : 4; for (let a = 0; a < k; a++) { const v = V(rnd(-11, 11), rnd(-2, 16), rnd(-11, 11)).multiplyScalar(.6 + pw * .3); if (dir) v.addScaledVector(dir, rnd(8, 26) * pw); addDebris({ x: p.x + rnd(-3, 3), y: p.y + rnd(-3, 3), z: p.z + rnd(-3, 3) }, v, rnd(1.1, 3.9), st === 2 ? 0x6a3a2c : WCOL[st] * rnd(.7, 1.1)); }
+  const k = city.budget > 12 ? 2 : 4; for (let a = 0; a < k; a++) { const v = V(rnd(-11, 11), rnd(-2, 16), rnd(-11, 11)).multiplyScalar(.6 + pw * .3); if (dir) v.addScaledVector(dir, rnd(8, 26) * pw); addDebris({ x: p.x + rnd(-3, 3), y: p.y + rnd(-3, 3), z: p.z + rnd(-3, 3) }, v, rnd(1.1, 3.9), st === 2 || (st === 5 && Math.random() < .5) ? 0x6a3a2c : WCOL[st] * rnd(.7, 1.1)); }
   dust(p, 1.5, city.budget > 12 ? 1 : 2, 3); if (st === 0 || st === 4) for (let a = 0; a < 5; a++) part(glowP, p, jit(16, 3), { life: rnd(.5, 1.3), s: .22, r: .6, g: .8, b: 1, a: .7, grav: 30, drag: .4, streak: .03 }); if (Math.random() < .12) { fire(p, 1.6); city.loose.push({ x: p.x, y: p.y, z: p.z, t: rnd(6, 16) }); } S.crash(p, .9);
 }
 function blast(p, r, dmg, dir = null, pw = 1) {
+  hitObjs(p, r); flingPeople(p, r, pw);
   const a = toCell(p.x - r), b = toCell(p.x + r), c = toCell(p.z - r), d = toCell(p.z + r), y0 = Math.max(0, Math.floor((p.y - r) / CS)), y1 = Math.min(NY - 1, Math.floor((p.y + r) / CS)); let n = 0; const o = V();
   for (let y = y0; y <= y1; y++) for (let z = Math.max(0, c); z <= Math.min(N - 1, d); z++) for (let x = Math.max(0, a); x <= Math.min(N - 1, b); x++) { const i = grid[gi(x, y, z)]; if (i < 0) continue; cpos(i, o); const q = Math.max(0, o.distanceTo(p) - 4) / r; if (q > 1) continue; const e = dmg * (1 - q * .6), dv = dir || V().subVectors(o, p).normalize(); if (e > city.C.max[i] * 2.4 && q < .3 && r > 9) { destroyChunk(i, dv, pw); n++; continue; } const c = carveBall(i, p, r, e, dv, pw); if (c < 0) { if (damageChunk(i, e, dv, pw)) n++; } else if (c) n++; } return n;
 }
@@ -269,27 +280,43 @@ function updateFalling(dt) {
 }
 function updateCity(dt) {
   city.budget = 0; weatherSound(); let k = 0; for (const id of city.dirty) { if (k++ > 5) break; city.dirty.delete(id); settle(city.b[id]); }
-  updateFalling(dt); updateRuin(dt); updateFine(dt); updateBits(dt); for (const f of city.loose) { f.t -= dt; if (Math.random() < dt * 9) fire(f, 1.3); if (Math.random() < dt * 2.2) smoke(f, 1.6, .08, 7); } city.loose = city.loose.filter(f => f.t > 0).slice(-14); updateTraffic(dt); updateJets(dt); updateSky(dt);
+  updateFalling(dt); updateRuin(dt); updateFine(dt); updateBits(dt); for (const f of city.loose) { f.t -= dt; if (Math.random() < dt * 9) fire(f, 1.3); if (Math.random() < dt * 2.2) smoke(f, 1.6, .08, 7); } city.loose = city.loose.filter(f => f.t > 0).slice(-14); updateTraffic(dt); updateObjs(dt); updateInside(dt); updateJets(dt); updateSky(dt);
 }
 function rayCity(o, d, max = 1200, step = 2.5) { let x = o.x, y = o.y, z = o.z; for (let t = 0; t < max; t += step) { const i = solidAt(x, y, z); if (i >= 0) return { t: Math.max(0, t - step * .5), i }; if (y < footH(x, z)) return { t, i: -1 }; if (y > NY * CS && d.y >= 0) return null; x += d.x * step; y += d.y * step; z += d.z * step; } return null; }
 const lineClear = (a, b) => { const d = V().subVectors(b, a), L = d.length(); d.divideScalar(L); const h = rayCity(a, d, L - 14, 5); return !h; };
 
 // ---- streets
 function buildGround(map, root) {
-  const g = new THREE.PlaneGeometry(4200, 2400).rotateX(-Math.PI / 2).translate(0, 0, SHORE + 1200), m = patchMat(new THREE.MeshStandardMaterial({ roughness: .9 }), 'ground', {
-    vHead: 'varying vec3 vW;', vMain: 'vW=(modelMatrix*vec4(position,1.)).xyz;', fHead: `varying vec3 vW;uniform sampler2D uBlocks,uHeap;vec3 gEm;float gRo;vec2 gRip;
-    float lampRow(vec2 p,vec2 s){vec2 q=vec2(mod(p.x,26.)-13.,min(abs(s.y-2.),abs(s.y-30.)));return exp(-dot(q,q)/46.);}`,
-    color: `{vec2 p=vW.xz+${HALF.toFixed(1)};vec2 c=p/8.;vec2 m=mod(c,13.)*8.;vec2 bl=floor(c/13.);float fw=max(fwidth(p.x),fwidth(p.y));float far=smoothstep(.3,1.2,fw);
-    bool sx=m.x<32.,sz=m.y<32.;float n=fbm2(vW.xz*.07),f=vn2(vW.xz*1.7);vec3 col;vec2 r=abs(m-16.);gEm=vec3(0);gRo=.9;
-    vec3 asp=vec3(.075,.077,.082)*(.7+.6*n)*(.85+.3*f);asp=mix(asp,vec3(.045),step(.62,vn2(floor(vW.xz/vec2(9.,14.))*7.1))*.5);float cr=abs(fbm2(vW.xz*.16)-.5);asp*=1.-.5*smoothstep(.012,0.,cr)*(1.-far);
-    vec3 pave=vec3(.27,.265,.26)*(.65+.6*n);vec2 pg=abs(fract(vW.xz/2.)-.5);pave*=1.-.28*smoothstep(.46,.5,max(pg.x,pg.y))*(1.-far);
-    bool rx=sx&&r.x<12.,rz=sz&&r.y<12.;float paint=0.;
-    if(rx||rz){col=asp;if(rx&&!rz){float o=r.x,al=m.y;paint=max(step(o,.45)*step(.15,o),step(abs(o-6.),.12)*step(.5,fract(al/9.)));if(al<38.)paint=max(paint*0.,step(33.,al)*step(.5,fract(m.x/1.6)));if(al>99.)paint=max(paint*0.,step(al,103.)*step(.5,fract(m.x/1.6)));if(abs(o-6.5)<.12&&al>99.)paint=0.;}
-     else if(rz&&!rx){float o=r.y,al=m.x;paint=max(step(o,.45)*step(.15,o),step(abs(o-6.),.12)*step(.5,fract(al/9.)));if(al<38.)paint=step(33.,al)*step(.5,fract(m.y/1.6));if(al>99.)paint=step(al,103.)*step(.5,fract(m.y/1.6));}
-     col=mix(col,vec3(.52,.5,.42),paint*(.55+.4*f)*(1.-far*.6));vec2 mh=mod(vW.xz+3.,vec2(37.,41.))-18.;col*=1.-.5*(smoothstep(1.,.85,length(mh)));}
-    else if(sx||sz){col=pave;float kb=sx&&sz?max(r.x,r.y):sx?r.x:r.y;if(kb<12.5)col*=1.5;}
-    else{vec4 b=(bl.x>=0.&&bl.y>=0.&&bl.x<8.&&bl.y<8.)?texture2D(uBlocks,(bl+.5)/8.):vec4(0);if(b.r>.5){float pa=smoothstep(2.6,2.2,min(abs(m.x-m.y),abs(m.x+m.y-136.)));col=mix(vec3(.07,.1,.04)*(.6+.9*fbm2(vW.xz*.4)),pave,pa);}else col=pave*.6;}
-    float lp=0.;if(sx)lp=lampRow(p.yx,vec2(0.,m.x));if(sz)lp=max(lp,lampRow(p,vec2(0.,m.y)));
+  const g = new THREE.PlaneGeometry(5200, 3400).rotateX(-Math.PI / 2).translate(0, 0, SHORE + 1700), m = patchMat(new THREE.MeshStandardMaterial({ roughness: .9 }), 'ground', {
+    vHead: 'varying vec3 vW;', vMain: 'vW=(modelMatrix*vec4(position,1.)).xyz;', fHead: `varying vec3 vW;uniform sampler2D uAx,uLot,uHeap;vec3 gEm;float gRo;vec2 gRip;
+    vec4 axO(float v){float k=floor((abs(v)-${HALF.toFixed(1)}-36.)/112.);return vec4(sign(v)*(${HALF.toFixed(1)}+92.+112.*max(k,0.)),14.,20.,0.);}
+    float lampRow(float t,float r,vec4 a){vec2 q=vec2(mod(t+${HALF.toFixed(1)},26.)-13.,r-a.y-2.);return exp(-dot(q,q)/46.);}
+    float pnt(float o,float hw,float al,float co,float t){if(al<co)return 0.;if(al<co+5.4)return step(co+1.,al)*step(al,co+4.6)*step(.5,fract(o/1.6))*step(o,hw-.5);if(al<co+6.7)return step(co+6.1,al)*step(.4,o);
+     if(hw>15.)return max(step(abs(o-1.95),.1),max((step(abs(o-7.),.11)+step(abs(o-11.8),.11)+step(abs(o-16.6),.11))*step(.5,fract(t/9.)),step(abs(o-20.2),.09)*step(.55,fract(t/6.))));
+     return max(step(o,.45)*step(.15,o),hw>11.?max(step(abs(o-6.2),.12)*step(.5,fract(t/9.)),step(abs(o-11.3),.08)*step(.55,fract(t/6.))):0.);}`,
+    color: `{vec2 P=vW.xz;ivec2 ci=ivec2(floor((P+${HALF.toFixed(1)})/8.));bool ix=abs(P.x)<${HALF.toFixed(1)},iz=abs(P.y)<${HALF.toFixed(1)};vec4 ax=ix?texelFetch(uAx,ivec2(ci.x,0),0):axO(P.x),az=iz?texelFetch(uAx,ivec2(ci.y,1),0):axO(P.y);
+    vec2 r=abs(P-vec2(ax.x,az.x));float fw=max(fwidth(P.x),fwidth(P.y)),far=smoothstep(.3,1.2,fw);bool sx=r.x<ax.z,sz=r.y<az.z;float n=fbm2(P*.07),f=vn2(P*1.7);vec3 col;gEm=vec3(0);gRo=.9;
+    vec3 asp=vec3(.075,.077,.082)*(.7+.6*n)*(.85+.3*f);asp=mix(asp,vec3(.045),step(.62,vn2(floor(P/vec2(9.,14.))*7.1))*.5);float cr=abs(fbm2(P*.16)-.5);asp*=1.-.5*smoothstep(.012,0.,cr)*(1.-far);
+    vec3 pave=vec3(.27,.265,.26)*(.65+.6*n);vec2 pg=abs(fract(P/2.)-.5);pave*=1.-.28*smoothstep(.46,.5,max(pg.x,pg.y))*(1.-far);
+    vec3 grass=vec3(.075,.105,.042)*(.6+.9*fbm2(P*.4))*(.8+.4*f);
+    bool rx=sx&&r.x<ax.y,rz=sz&&r.y<az.y;if(sx&&sz&&!rx&&!rz){vec2 k=r-vec2(ax.y,az.y);if(k.x<6.&&k.y<6.&&length(k-6.)>6.)rx=rz=true;}
+    if(rx||rz){col=asp;float paint=0.;if(rx&&!sz)paint=pnt(r.x,ax.y,r.y,az.z,P.y);else if(rz&&!sx)paint=pnt(r.y,az.y,r.x,ax.z,P.x);
+     col=mix(col,vec3(.52,.5,.42),paint*(.55+.4*f)*(1.-far*.6));if(rx&&!sz&&ax.w>.5&&r.x<1.7&&r.y>az.z+6.7||rz&&!sx&&az.w>.5&&r.y<1.7&&r.x>ax.z+6.7)col=mix(pave*1.2,grass,step(rx?r.x:r.y,1.3));
+     vec2 mh=mod(P+3.,vec2(37.,41.))-18.;col*=1.-.5*(smoothstep(1.,.85,length(mh)));}
+    else if(sx||sz){col=pave;float kb=sx&&sz?min(r.x-ax.y,r.y-az.y):sx?r.x-ax.y:r.y-az.y;if(kb<.5)col*=1.5;}
+    else if(ix&&iz){float lt=floor(texelFetch(uLot,ci,0).r*12.75+.5);vec4 bx=texelFetch(uAx,ivec2(ci.x,2),0),bz=texelFetch(uAx,ivec2(ci.y,3),0);vec2 l=P-vec2(bx.x,bz.x),hb=vec2(bx.y,bz.y),al=abs(l);
+     if(lt<.5)col=pave*.6;
+     else if(lt<1.5||lt>6.5&&lt<7.5){float pa=smoothstep(2.6,2.2,min(abs(al.x-al.y),abs(length(l)-19.)));col=mix(grass,pave*vec3(1.1,1.,.85),pa*step(16.,length(l)+.01));if(lt>6.5){float w=smoothstep(11.,10.4,length(l)+(n-.5)*3.);col=mix(col,vec3(.02,.035,.035),w);gRo=mix(gRo,.05,w);}}
+     else if(lt<2.5){float u=mod(l.x+hb.x,24.),bk=hb.y-al.y,h=h21(vec2(floor((l.x+hb.x)/24.)+bx.x,sign(l.y)*3.+bz.x));col=grass*mix(vec3(1.),vec3(1.25,1.2,1.1),step(.5,fract(P.x/2.4)))*1.15;
+      float fe=step(min(u,24.-u),.12)*step(7.,bk);col=mix(col,vec3(.17,.12,.08),fe);if(bk<9.&&u>18.6&&u<22.)col=pave*.95;if(bk<8.&&abs(u-6.)<.7)col=pave;if(bk>16.&&bk<19.)col=mix(col,pave*vec3(1.05,.95,.85),step(3.,u)*step(u,15.));
+      if(h<.3){vec2 q=abs(vec2(u-9.,bk-25.))-vec2(4.2,2.);float e=max(q.x,q.y);col=mix(col,pave*1.5,step(e,.7));if(e<0.){col=vec3(.05,.3,.36)*(.8+.4*vn2(P*1.4+uTime));gRo=.06;}}}
+     else if(lt<3.5){vec2 e=hb-24.;col=grass*mix(.95,1.35,step(.5,fract(P.x/11.)))*1.15;float g=min(abs(al.x-e.x+3.),abs(al.y-e.y+3.));bool in2=al.x<e.x-2.8&&al.y<e.y-2.8;float w=in2?max(max(step(g,.22),step(al.x,.2)),step(abs(length(l)-6.),.2)):0.;if(in2)w=max(w,step(e.x-11.,al.x)*step(al.y,9.2)*max(step(abs(al.y-9.),.2),step(abs(al.x-e.x+11.),.2)));col=mix(col,vec3(.6),w*.9);if(max(al.x-e.x,al.y-e.y)>-1.)col=vec3(.28,.1,.06)*(.8+.3*f);}
+     else if(lt<4.5){col=asp*1.15;float v=mod(l.y+hb.y,16.)-8.;col=mix(col,vec3(.5),step(abs(fract((l.x+hb.x)/2.8)-.5),.035)*step(2.6,abs(v))*step(abs(v),7.6)*(1.-far));}
+     else if(lt<5.5){col=mix(vec3(.17,.14,.105),vec3(.1,.095,.09),smoothstep(.35,.65,n))*(.75+.5*f);col*=1.-.35*step(.8,vn2(P*vec2(.9,.06)));}
+     else if(lt<6.5){float c_=length(l);col=pave*mix(1.05,.72,step(.5,fract(c_/7.)))*mix(vec3(1.),vec3(1.05,.95,.85),step(.5,fract(c_/14.)));}
+     else{col=grass*1.1;vec2 q=l-vec2(0.,hb.y*.35),e=abs(q)-vec2(20.,10.);float m=max(e.x,e.y);if(m<2.)col=vec3(.09,.17,.24)*(.8+.4*n);if(m<0.)col=vec3(.3,.12,.07)*(.8+.4*n);float w=max(step(abs(m),.18),step(m,0.)*max(step(abs(q.x),.16),step(abs(length(q)-3.4),.16)));col=mix(col,vec3(.62),w);}}
+    else col=mix(pave*.55,grass,.6);
+    float lp=0.;if(sx&&!sz)lp=lampRow(P.y,r.x,ax);if(sz&&!sx)lp=max(lp,lampRow(P.x,r.y,az));
     gEm=col*vec3(1.,.66,.34)*lp*uNight*5.;
     float pud=smoothstep(.47,.6,fbm2(vW.xz*.045+9.))*uWet;col*=mix(1.,.55,uWet);gRo=mix(gRo,.28,uWet);gRo=mix(gRo,.04,pud);col=mix(col,col*.35,pud);
     gEm+=vec3(1.,.6,.3)*lp*uNight*uWet*(.03+.09*pud);
@@ -299,15 +326,17 @@ function buildGround(map, root) {
   }, cityU); m.customProgramCacheKey = () => 'ground';
   const gm = new THREE.Mesh(g, m); gm.receiveShadow = true; root.add(gm);
   // sea wall, piers, water
-  const parts = [colGeo(box(4200, 26, 6, 0, -12.6, SHORE), .3, .3, .3)]; for (let i = -7; i < 8; i++) parts.push(colGeo(box(14, 3, 60, i * 58 + 10, -1.2, SHORE - 30), .27, .24, .2), colGeo(box(2, 24, 2, i * 58 + 5, -10, SHORE - 55), .2, .17, .14), colGeo(box(2, 24, 2, i * 58 + 15, -10, SHORE - 55), .2, .17, .14));
-  const R = rng(4), cc = [[.5, .12, .08], [.1, .25, .42], [.5, .36, .1], [.15, .34, .22], [.5, .5, .48]]; for (let i = 0; i < 170; i++) { const c = cc[R() * 5 | 0]; parts.push(colGeo(box(12, 2.8, 2.6, (R() * 15 - 7.5 | 0) * 58 + 10 + (R() - .5) * 1, 1.7 + (R() * 3 | 0) * 2.8, SHORE - 6 - R() * 48), ...c)); }
-  for (const x of [-300, -60, 230]) parts.push(colGeo(box(3, 58, 3, x, 28, SHORE + 3), .6, .3, .08), colGeo(box(3, 58, 3, x + 22, 28, SHORE + 3), .6, .3, .08), colGeo(box(6, 4, 90, x + 11, 58, SHORE - 14), .6, .3, .08), colGeo(box(26, 4, 4, x + 11, 56, SHORE + 3), .6, .3, .08), colGeo(box(1, 26, 1, x + 11, 45, SHORE - 45), .2, .2, .2), colGeo(new THREE.SphereGeometry(.8, 8, 6).translate(x + 11, 61, SHORE - 58), 9, .8, .4));
+  const parts = [colGeo(box(5200, 26, 6, 0, -12.6, SHORE), .3, .3, .3)]; for (let i = -11; i < 12; i++) parts.push(colGeo(box(14, 3, 60, i * 58 + 10, -1.2, SHORE - 30), .27, .24, .2), colGeo(box(2, 24, 2, i * 58 + 5, -10, SHORE - 55), .2, .17, .14), colGeo(box(2, 24, 2, i * 58 + 15, -10, SHORE - 55), .2, .17, .14));
+  const R = rng(4), cc = [[.5, .12, .08], [.1, .25, .42], [.5, .36, .1], [.15, .34, .22], [.5, .5, .48]]; for (let i = 0; i < 250; i++) { const c = cc[R() * 5 | 0]; parts.push(colGeo(box(12, 2.8, 2.6, (R() * 23 - 11.5 | 0) * 58 + 10 + (R() - .5) * 1, 1.7 + (R() * 3 | 0) * 2.8, SHORE - 6 - R() * 48), ...c)); }
+  for (const x of [-520, -300, -60, 230, 480]) parts.push(colGeo(box(3, 58, 3, x, 28, SHORE + 3), .6, .3, .08), colGeo(box(3, 58, 3, x + 22, 28, SHORE + 3), .6, .3, .08), colGeo(box(6, 4, 90, x + 11, 58, SHORE - 14), .6, .3, .08), colGeo(box(26, 4, 4, x + 11, 56, SHORE + 3), .6, .3, .08), colGeo(box(1, 26, 1, x + 11, 45, SHORE - 45), .2, .2, .2), colGeo(new THREE.SphereGeometry(.8, 8, 6).translate(x + 11, 61, SHORE - 58), 9, .8, .4));
   const st = new THREE.Mesh(mergeGeometries(parts), vcMat); st.castShadow = st.receiveShadow = true; root.add(st);
   const wm = patchMat(new THREE.MeshStandardMaterial({ color: 0x0c1c24, roughness: .12, metalness: .1 }), 'water', { vHead: 'varying vec3 vW;', vMain: 'vW=(modelMatrix*vec4(position,1.)).xyz;', fHead: 'varying vec3 vW;', normal: `{vec2 q=vW.xz*.045;float e=.35;float t=uTime*.35;float a=fbm2(q+t),b=fbm2(q+vec2(e,0)+t),c=fbm2(q+vec2(0,e)+t);float k=1.-smoothstep(200.,1400.,length(vViewPosition))*.8;normal=normalize(normal+(viewMatrix*vec4((a-b)*1.6*k,0,(a-c)*1.6*k,0)).xyz);}`, color: `{float fo=smoothstep(.6,.75,fbm2(vW.xz*.08+uTime*.2))*smoothstep(${(SHORE - 45).toFixed(1)},${SHORE.toFixed(1)},vW.z);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.55,.58),fo*.6);}` });
   const wa = new THREE.Mesh(new THREE.PlaneGeometry(6000, 3200).rotateX(-Math.PI / 2).translate(0, -4, SHORE - 1600), wm); wa.receiveShadow = true; root.add(wa);
 }
 function buildSkyline(map, R, root) {
-  const L = []; for (let bj = -1; bj < 15; bj++) for (let bi = -9; bi < 17; bi++) { if (bj < 0 || (bi >= 0 && bi < 8 && bj < 8)) continue; const d = Math.max(0, Math.max(-bi, bi - 7, bj - 7)); if (d > 7 && R() < .4) continue; const x = (4 + 13 * bi + 4.5) * CS - HALF, z = (4 + 13 * bj + 4.5) * CS - HALF; if (R() < .4) L.push([x, z, 64, 64, (5 + R() * 13) * 8 * map.tall]); else for (const [a, b] of [[-18, -18], [18, 18], [-18, 18], [18, -18]]) if (R() < .9) L.push([x + a, z + b, 32, 32, (3 + R() * 11) * 8 * map.tall]); }
+  const L = [], houses = [], far = [0, 1, 2, 3, 4, 5].map(k => HALF + 36 + 112 * k), xs = [...ST.bx.map(b => b.c), ...far, ...far.map(v => -v)], zs = [...ST.bz.map(b => b.c), ...far]; for (const z of zs) for (const x of xs) { if (Math.abs(x) < HALF && z < HALF) continue; const d = Math.max(Math.abs(x), z) - HALF; if (d < 330 && z > -300) { for (let i = 0; i < 9; i++) if (R() < .8) houses.push([x + (R() - .5) * 78, z + (R() - .5) * 78, 14 + R() * 10, 9, 7 + R() * 4]); if (R() < .5) L.push([x + 20, z + 10, 24, 40, (2 + R() * 4) * 8]); continue; } if (R() < .4) L.push([x, z, 64, 64, (4 + R() * 9) * 8 * map.tall * (z > -200 ? .5 : 1)]); else for (const [a, b] of [[-18, -18], [18, 18], [-18, 18], [18, -18]]) if (R() < .8) L.push([x + a, z + b, 32, 32, (2 + R() * 7) * 8 * map.tall * (z > -200 ? .5 : 1)]); }
+  { const g = new THREE.PlaneGeometry(1, 1, 220, 10), p = g.attributes.position, col = [], r2 = rng(map.seed + 5), o1 = r2() * 9, o2 = r2() * 9; for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + .5) * 2 - 1, v = p.getY(i) + .5, a = u * 1.95, d = 1500 + v * 900, n = .5 + .28 * Math.sin(a * 7 + o1) + .22 * Math.sin(a * 17 + o2) + .12 * Math.sin(a * 41 + o1 * 3), h = Math.sin(Math.min(1, v * 1.25) * Math.PI / 2) * (60 + 210 * n); p.setXYZ(i, Math.sin(a) * d, h - 14 + 9 * Math.sin(a * 90 + v * 30), Math.cos(a) * d); const c = .7 + .3 * Math.sin(a * 60 + v * 20); col.push(.09 * c, .115 * c, .06 * c); } g.deleteAttribute('uv'); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const h = new THREE.Mesh(g, vcMat.clone()); h.material.side = THREE.DoubleSide; h.material.roughness = 1; h.material.metalness = 0; root.add(h); }
+  { const m = new THREE.InstancedMesh(mergeGeometries([colGeo(box(1, .7, 1, 0, .35, 0), .6, .56, .5), colGeo(prism(1, .4, 1, .05).translate(0, .7, 0), .24, .17, .14)]), vcMat, houses.length); m.receiveShadow = true; houses.forEach(([x, z, w, d, h], i) => { m.setMatrixAt(i, _m4.compose(_p.set(x, 0, z), _q.setFromAxisAngle(_ax.set(0, 1, 0), (i % 2) * Math.PI / 2), _s.set(d, h, w))); }); m.computeBoundingSphere(); root.add(m); }
   for (let i = 0; i < 90; i++) L.push([(R() - .5) * 3400, SHORE - 1500 - R() * 300, 60 + R() * 60, 50, 40 + R() * R() * 240]);
   const m = facadeMesh(L.length, root); m.count = L.length; m.castShadow = false; m.frustumCulled = false; L.forEach(([x, z, w, d, h], i) => { m.setMatrixAt(i, _m4.compose(_p.set(x, h / 2, z), _q.identity(), _s.set(w / CS, h / CS, d / CS))); const a = m.geometry.attributes; a.aCell.setXYZ(i, w / 2, h / 2, d / 2); a.aInfo.setXYZW(i, R(), map.styles[R() * 5 | 0], 63, .5 + R()); });
   // sizes come through the matrix, so undo the unit-cube assumption in scale()

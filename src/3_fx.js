@@ -136,9 +136,9 @@ const decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Ma
    else if(vT<2.)o=smoothstep(1.,.15,r+.35*fbm2(vU*3.+s))*.85;
    else{float e=.36+.2*vn2(vec2(a*2.3+s,s))+.16*vn2(vec2(a*6.,s*2.));o=smoothstep(e,e-.05,r);for(float i=0.;i<7.;i++){float ca=h11(i+s)*6.28,rr=.5+.42*h11(i*3.+s);o=max(o,smoothstep(.09*(1.15-rr),.04*(1.15-rr),length(vU-vec2(cos(ca),sin(ca))*rr)));}float thick=smoothstep(e,e-.4,r);if(o<.03)discard;vec3 b=mix(vec3(.10,.004,.005),vec3(.035,.001,.002),thick)*lit;b+=vec3(.16)*lit*smoothstep(.62,.72,vn2(vU*3.+s*.7))*thick;gl_FragColor=vec4(b,o*.93);return;}
    if(o<.02)discard;gl_FragColor=vec4(vec3(.012,.011,.01),o);}`
-}), 420);
-decals.geometry.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(420), 1)); decals.frustumCulled = false; decals.renderOrder = 1; fxRoot.add(decals); let decN = 0;
-function decal(x, z, s, scorch = false) { if (groundH(x, z) < -1 || rubH(x, z) > 1.2) return; const i = decN++ % 420; _q.setFromAxisAngle(_ax.set(0, 1, 0), rnd(6.28)); decals.setMatrixAt(i, _m4.compose(_p.set(x, .06 + (i % 20) * .004, z), _q, _s.set(s, 1, s))); decals.geometry.attributes.aT.array[i] = Math.random() * .98 + +scorch; decals.geometry.attributes.aT.needsUpdate = true; decals.instanceMatrix.needsUpdate = true; return i; }
+}), 700);
+decals.geometry.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(700), 1)); decals.frustumCulled = false; decals.renderOrder = 1; fxRoot.add(decals); let decN = 0;
+function decal(x, z, s, scorch = false) { if (groundH(x, z) < -1 || rubH(x, z) > 1.2) return; const i = decN++ % 700; _q.setFromAxisAngle(_ax.set(0, 1, 0), rnd(6.28)); decals.setMatrixAt(i, _m4.compose(_p.set(x, .06 + (i % 20) * .004, z), _q, _s.set(s, 1, s))); decals.geometry.attributes.aT.array[i] = Math.random() * .98 + +scorch; decals.geometry.attributes.aT.needsUpdate = true; decals.instanceMatrix.needsUpdate = true; return i; }
 
 // energy beams
 const beams = []; {

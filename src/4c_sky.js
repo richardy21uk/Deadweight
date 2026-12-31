@@ -71,7 +71,7 @@ const wxTarget = c => ({ wet: Math.min(1, c.rain * 1.6), lay: c.snow });
 function setCond(k, now) { const b = COND[k]; Wx.name = k; Wx.a = Object.fromEntries(Object.keys(b).map(q => [q, now ? b[q] : Wx[q === 'fog' ? 'fogK' : q === 'sun' ? 'sunK' : q] ?? b[q]])); Wx.b = b; Wx.t = now ? 1 : 0; }
 function startWeather(map) {
   if (!map) return; const key = Object.keys(MAPS).find(k => MAPS[k] === map), on = typeof Net !== 'undefined' && Net.on, w = on ? 'auto' : settings.weather, F = FORECAST[key] || ['clear']; Wx.seq = w === 'auto' ? (on ? F.slice(0, 1) : F) : [w]; Wx.i = 0; Wx.hold = 80; setCond(Wx.seq[0], true);
-  Wx.mode = on ? 'map' : settings.time; Wx.nat = { harbour: 'night', meridian: 'dusk', vostra: 'haze' }[key] || 'day'; Wx.day = { night: .62, dusk: .42, haze: .3 }[Wx.nat]; const t = wxTarget(Wx.b); Wx.base = map.wet; Wx.wet = Math.max(map.wet, t.wet); Wx.lay = t.lay; Wx.boltT = 5; envT = 0; envSig = [];
+  Wx.mode = on ? 'map' : settings.time; Wx.nat = { harbour: 'night', meridian: 'dusk', vostra: 'haze' }[key] || 'day'; Wx.day = { night: .62, dusk: .42, haze: .3 }[Wx.nat]; const t = wxTarget(Wx.b); Wx.base = map.wet * (settings.weather === 'clear' && !Net.on ? .2 : 1); Wx.wet = Math.max(Wx.base, t.wet); Wx.lay = t.lay; Wx.boltT = 5; envT = 0; envSig = [];
 }
 function timeNow() {   // colours, plus where the sun and moon are
   if (Wx.mode !== 'cycle') { const k = Wx.mode === 'map' ? Wx.nat : Wx.mode; Wx.sd.copy(SDIR[k]); Wx.md.copy(MDIR); if (k !== 'night') Wx.md.set(-.8, -.4, .4).normalize(); Wx.sunUp = k === 'night' ? 0 : 1; Wx.lk = 1; return TK[k]; }

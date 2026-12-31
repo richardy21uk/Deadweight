@@ -1,8 +1,8 @@
 // ============================================================ FINE DAMAGE: a hit chunk splits into real floors, columns, walls and facade panels
-const FB = 104, FPG = 20 * FB;           // pieces per chunk block, pieces per page
+const FB = 100, FPG = 20 * FB;           // pieces per chunk block, pieces per page
 const fine = { map: new Map(), pages: [], free: [], budget: 0, dirty: new Set() };
 function resetFine(root) {
-  fine.map.clear(); fine.pages = []; fine.free = []; fine.dirty.clear(); const pages = Math.round(24 * clamp(Q().parts, .5, 1.2));
+  fine.map.clear(); fine.pages = []; fine.free = []; fine.dirty.clear(); const pages = Math.round(30 * clamp(Q().parts, .5, 1.2));
   for (let p = 0; p < pages; p++) { const m = facadeMesh(FPG, root); m.count = 0; m.frustumCulled = false; fine.pages.push(m); } for (let p = pages - 1; p >= 0; p--) for (let b = 19; b >= 0; b--) fine.free.push([p, b]);
   // rubble height, one value per 8 m cell, plus the big slabs that keep their windows
   city.heapH = new Float32Array(N * N); city.hunk = facadeMesh(260, root); city.hunk.frustumCulled = false; city.hunkL = []; city.hunkN = 0;
@@ -14,31 +14,32 @@ function addHeap(x, z, h, cap = 9) { const i = toCell(x), k = toCell(z); if (i <
 
 const PIECE_HP = { wall: 15, floor: 30, col: 46, part: 9, desk: 5 };
 function splitChunk(i) {
-  let S = fine.map.get(i); if (S) return S; if (!fine.free.length || fine.budget > 16) return null; fine.budget++; const C = city.C, b = city.b[C.b[i]], e = C.ext[i], [pg, bl] = fine.free.pop(), P = []; const k = [.7, 1.15, .9, .7, 1][b.style];
+  let S = fine.map.get(i); if (S) return S; if (!fine.free.length || fine.budget > 16) return null; fine.budget++; const C = city.C, b = city.b[C.b[i]], e = C.ext[i], [pg, bl] = fine.free.pop(), P = []; const k = [.7, 1.15, .9, .7, 1, .45, 1, 1.1, 1.2][b.style] * (b.x.tough || 1), hall = b.x.hall;
   const add = (kind, x, y, z, sx, sy, sz, mask = 0) => { if (P.length < FB) P.push({ kind, x, y, z, sx: sx / 2, sy: sy / 2, sz: sz / 2, hp: PIECE_HP[kind] * k, mask: mask + 64, s: P.length }); }; const T = CS / 3;
-  for (const f of [0, 1]) for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) add('floor', (a - 1) * T, -4 + f * 4 + .28, (c - 1) * T, T, .56, T, f === 0 && C.y[i] === 0 ? 0 : 0);
+  for (const f of hall ? (C.y[i] ? [] : [0]) : [0, 1]) for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) add('floor', (a - 1) * T, -4 + f * 4 + .28, (c - 1) * T, T, .56, T, f === 0 && C.y[i] === 0 ? 0 : 0);
   if (e & 4) for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) add('floor', (a - 1) * T, 3.72, (c - 1) * T, T, .56, T, 4);
   for (const f of [0, 1]) for (const a of [-2.7, 2.7]) for (const c of [-2.7, 2.7]) add('col', a, -4 + f * 4 + 2.2, c, .7, 3.4, .7);
   for (const [bit, ax, sg] of [[1, 0, 1], [2, 0, -1], [16, 2, 1], [32, 2, -1]]) if (e & bit) for (let y = 0; y < 4; y++) for (let a = 0; a < 4; a++) { const u = -3 + a * 2, v = -3 + y * 2, w = sg * 3.77; ax ? add('wall', u, v, w, 2, 2, .46, bit) : add('wall', w, v, u, .46, 2, 2, bit); }
-  for (const f of [0, 1]) { if (Math.random() < .75) Math.random() < .5 ? add('part', rnd(-2, 2), -4 + f * 4 + 2.1, rnd(-1, 1), .22, 3.1, rnd(3, 5)) : add('part', rnd(-1, 1), -4 + f * 4 + 2.1, rnd(-2, 2), rnd(3, 5), 3.1, .22); add('desk', rnd(-2.6, 2.6), -4 + f * 4 + .95, rnd(-2.6, 2.6), rnd(.9, 2), .8, rnd(.8, 1.2)); }
+  if (!hall && b.use !== 'deck' && b.use !== 'stand') for (const f of [0, 1]) if (Math.random() < .8) { Math.random() < .5 ? add('part', rnd(-2, 2), -4 + f * 4 + 2.1, rnd(-1, 1), .22, 3.1, rnd(3, 5)) : add('part', rnd(-1, 1), -4 + f * 4 + 2.1, rnd(-2, 2), rnd(3, 5), 3.1, .22); }
   S = { i, m: fine.pages[pg], base: bl * FB, bl: [pg, bl], P, n: P.length, st: P.filter(p => p.kind === 'floor' || p.kind === 'col').length }; S.st0 = S.st; S.n0 = S.n; fine.map.set(i, S);
   hideChunk(i); const m = S.m, at = m.geometry.attributes, c = cpos(i, V()), bx = c.x + HALF - b.x0 * CS, bz = c.z + HALF - b.z0 * CS, dm = clamp(1 - C.hp[i] / C.max[i], 0, .5); _q.identity();
-  for (const p of P) { const s = S.base + p.s; m.setMatrixAt(s, _m4.compose(_p.set(c.x + p.x, c.y + p.y, c.z + p.z), _q, _s.set(p.sx / 4, p.sy / 4, p.sz / 4))); at.aCell.setXYZ(s, bx + p.x, c.y + p.y, bz + p.z); at.aInfo.setXYZW(s, b.seed, b.style, p.mask, b.lit); at.aDmg.setX(s, dm + .08); }
-  for (let s = P.length; s < FB; s++) m.setMatrixAt(S.base + s, _m4.makeScale(0, 0, 0)); m.count = Math.max(m.count, S.base + FB); fine.dirty.add(m); S.c = c;
+  for (const p of P) { const s = S.base + p.s; m.setMatrixAt(s, _m4.compose(_p.set(c.x + p.x, c.y + p.y, c.z + p.z), _q, _s.set(p.sx / 4, p.sy / 4, p.sz / 4))); at.aCell.setXYZ(s, bx + p.x, c.y + p.y, bz + p.z); at.aInfo.setXYZW(s, b.seed, b.sv, p.mask, b.lit); at.aDmg.setX(s, dm + .08); }
+  for (let s = P.length; s < FB; s++) m.setMatrixAt(S.base + s, _m4.makeScale(0, 0, 0)); m.count = Math.max(m.count, S.base + FB); fine.dirty.add(m); S.c = c; if (b.style === 5) dropDoor(i); if (!Net.apply) furnish(S, b, i);
   NB.forEach(d => { const x = C.x[i] + d[0], y = C.y[i] + d[1], z = C.z[i] + d[2]; if (x < 0 || z < 0 || y < 0 || x >= N || z >= N || y >= NY) return; const o = grid[gi(x, y, z)]; if (o >= 0 && !fine.map.has(o)) showChunk(o); }); return S;
 }
 function dropSplit(i, spill) {           // the chunk is gone: free its block, throw out what was left
-  const S = fine.map.get(i); if (!S) return; fine.map.delete(i); for (let s = 0; s < FB; s++) S.m.setMatrixAt(S.base + s, _m4.makeScale(0, 0, 0)); fine.dirty.add(S.m); fine.free.push(S.bl); if (spill) { let n = 0; for (const p of S.P) if (p.hp > 0 && n++ < 7 && city.budget < 30) flyPiece(S, p, null, .5); }
+  const S = fine.map.get(i); if (!S) return; fine.map.delete(i); clearRoom(S, spill); for (let s = 0; s < FB; s++) S.m.setMatrixAt(S.base + s, _m4.makeScale(0, 0, 0)); fine.dirty.add(S.m); fine.free.push(S.bl); if (spill) { let n = 0; for (const p of S.P) if (p.hp > 0 && n++ < 7 && city.budget < 30) flyPiece(S, p, null, .5); }
 }
 function flyPiece(S, p, dir, pw) { const q = { x: S.c.x + p.x, y: S.c.y + p.y, z: S.c.z + p.z }, v = V(rnd(-6, 6), rnd(-1, 8), rnd(-6, 6)).multiplyScalar(.6 + pw * .4); if (dir) v.addScaledVector(dir, rnd(6, 24) * pw); addDebris(q, v, p.kind === 'floor' ? rnd(1.3, 2.2) : rnd(.7, 1.6), rnd(.26, .5), p.kind === 'floor' ? 3 : p.kind === 'col' ? 2 : Math.random() < .5 ? 0 : 3); }
 function killPiece(S, p, dir, pw) {
-  p.hp = 0; S.n--; if (p.kind === 'floor' || p.kind === 'col') S.st--; S.m.setMatrixAt(S.base + p.s, _m4.makeScale(0, 0, 0)); fine.dirty.add(S.m); G.collateral += .03; const B = city.budget;
+  p.hp = 0; S.n--; if (p.kind === 'floor' && S.kits) floorGone(S, p, dir, pw); if (p.kind === 'floor' || p.kind === 'col') S.st--; S.m.setMatrixAt(S.base + p.s, _m4.makeScale(0, 0, 0)); fine.dirty.add(S.m); G.collateral += .03; const B = city.budget;
   if (B < 60) { city.budget += .35; if (Math.random() < (B < 20 ? .8 : .3)) flyPiece(S, p, dir, pw); const q = { x: S.c.x + p.x, y: S.c.y + p.y, z: S.c.z + p.z }; if (Math.random() < .3) dust(q, .7, 1, 2); if (p.kind === 'wall' && Math.random() < .5) for (let a = 0; a < 3; a++) part(glowP, q, jit(12, 2), { life: rnd(.5, 1.2), s: .18, r: .6, g: .8, b: 1, a: .7, grav: 30, drag: .4, streak: .03 }); if (Math.random() < .1) sparks(q, 5, [1.5, 2, 3], 18); }
   S.gone = (S.gone || 0) + 1;
 }
 // dist(p) decides which pieces are caught. Returns how many were in reach.
 function carve(i, d, dir, pw, near) { if (city.b[city.C.b[i]].site) d *= .5;
   const S = splitChunk(i); if (!S) return -1; let hit_ = 0, cut = 0; for (const p of S.P) { if (p.hp <= 0) continue; const q = near(S.c.x + p.x, S.c.y + p.y, S.c.z + p.z, p); if (q < 0) continue; hit_++; p.hp -= d * q; if (p.hp <= 0) { killPiece(S, p, dir, pw); cut++; } else S.m.geometry.attributes.aDmg.setX(S.base + p.s, .55), S.m.geometry.attributes.aDmg.needsUpdate = true; }
+  if (S.kits) for (const q of S.kits) if (q.on) { const w = near(S.c.x + q.x, S.c.y + q.y + .8, S.c.z + q.z, KITBOX); if (w >= 0 && d * w > 5) tossKit(S, q, dir, pw); }
   if (cut && every('crk', .09)) S_crack(S.c, cut); if (S.st < S.st0 * .42 || S.n < S.n0 * .3) destroyChunk(i, dir, pw * .7); return hit_;
 }
 const S_crack = (p, n) => S.crash(p, clamp(.25 + n * .06, .25, .8));
