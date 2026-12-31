@@ -66,6 +66,7 @@ float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn3(p);p=p*2.03+17.
 // settled snow: whitens whatever faces up, on every patched material
 const SNOW = `if(uSnow>.01){vec3 sW=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition;float sU=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)+(vn2(sW.xz*.9)-.5)*.3;float sk=smoothstep(.5,.78,sU)*smoothstep(0.,.3,uSnow*1.25-.75*vn2(sW.xz*.11)-.2*vn2(sW.xz*.7));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),sk*.93);roughnessFactor=mix(roughnessFactor,.82,sk);metalnessFactor*=1.-sk;}`;
 // patch a standard material: inject code at the usual hooks
+const BUMP = '{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt_=dot(sx,r1);vec3 gd=sign(dt_)*(pB.x*r1+pB.y*r2),bn=abs(dt_)*normal-gd*.8;float bl=dot(bn,bn);if(bl>1e-14&&bl<1e12)normal=bn/sqrt(bl);}';
 function patchMat(mat, key, { vHead = '', vMain = '', fHead = '', color = '', rough = '', metal = '', normal = '', emissive = '', occ = '' }, uniforms = {}) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, uniforms);

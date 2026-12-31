@@ -25,6 +25,7 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `4_city.js`, `4b_fine.js` | Cities, collapse, fine damage, rubble |
 | `4c_sky.js` | Sun, moon, sky, time of day, weather |
 | `4d_street.js` | Vehicles, emergency services, people, trees, street furniture |
+| `4f_ruin.js` | Collapse: cracking bodies, dust fronts, frayed edges, glass waves, rubble mounds |
 | `5_rigs.js` | Mech and kaiju models, walk cycle |
 | `6_units.js`, `6b_melee.js`, `6c_salvage.js` | Weapons, AI, melee, workshop |
 | `6d_cine.js` | Entrances, finisher camera, difficulty, key bindings, prompts |

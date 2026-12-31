@@ -9,7 +9,6 @@ const cy = (a, b, h, s = 14) => flatN(new THREE.CylinderGeometry(a, b, h, s)), s
 function hose(pts, r) { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), 14, r, 6).toNonIndexed(); g.deleteAttribute('uv'); return g; }
 
 const PAINT_F = `varying vec3 vO,vON,vAg;uniform vec3 uA;uniform vec3 uRimC;uniform float uPanel,uWear,uHurtM,uHitM,uGore;vec3 pEm;float pRo,pMe;vec2 pB;`;
-const BUMP = '{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt_=dot(sx,r1);vec3 gd=sign(dt_)*(pB.x*r1+pB.y*r2),bn=abs(dt_)*normal-gd*.8;float bl=dot(bn,bn);if(bl>1e-14&&bl<1e12)normal=bn/sqrt(bl);}';
 function paint(color, { metal = .35, rough = .5, panel = 2.4, wear = .5, dry = false, plates = null } = {}) {
   const u = { uPanel: { value: panel }, uWear: { value: wear }, uHurtM: { value: 0 }, uHitM: { value: 0 }, uGore: { value: 0 } }; if (dry) { u.uWet = { value: 0 }; u.uSnow = { value: 0 }; }
   if (plates) u.uPl = plates; const P_ = plates ? PLATE_V : { h: '', m: '' };

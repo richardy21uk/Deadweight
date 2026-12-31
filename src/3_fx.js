@@ -11,6 +11,16 @@ function puffTexture() {
   }
   const t = new THREE.CanvasTexture(c); return t;
 }
+// billows: each cell is a heap of soft lumps kept as normals, hollows and thickness, so the sun can light them
+function billowTexture() {
+  const S2 = 256, W = S2 * 2, D = new Uint8Array(W * W * 4), r = rng(11), H = new Float32Array(S2 * S2), na = Array.from({ length: 4096 }, () => r()), vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g), h = (p, q) => na[((p * 73 + q * 151) % 4096 + 4096) % 4096]; return lerp(lerp(h(i, j), h(i + 1, j), a), lerp(h(i, j + 1), h(i + 1, j + 1), a), b); }, fb = (x, y) => vn(x, y) * .5 + vn(x * 2.1, y * 2.1) * .27 + vn(x * 4.3, y * 4.3) * .15 + vn(x * 8.7, y * 8.7) * .08;
+  for (let q = 0; q < 4; q++) {
+    H.fill(0); const o = q * 37.3; for (let i = 0; i < 58; i++) { const a = r() * 6.28, d = Math.pow(r(), .62) * 78, R = (15 + r() * 27) * (1 - d / 190), cx = 128 + Math.cos(a) * d, cy = 128 + Math.sin(a) * d, z = (1 - d / 100) * 26; for (let y = Math.max(0, cy - R - 6 | 0); y < Math.min(S2, cy + R + 6); y++) for (let x = Math.max(0, cx - R - 6 | 0); x < Math.min(S2, cx + R + 6); x++) { const wx = x + (vn(x * .06 + o, y * .06) - .5) * 14, wy = y + (vn(x * .06, y * .06 + o) - .5) * 14, e = R * R - (wx - cx) ** 2 - (wy - cy) ** 2; if (e > 0) { const h = Math.sqrt(e) + z, k = y * S2 + x; if (h > H[k]) H[k] = h; } } }
+    for (let y = 0; y < S2; y++) for (let x = 0; x < S2; x++) H[y * S2 + x] += H[y * S2 + x] > 0 ? (fb(x * .07 + o, y * .07) - .5) * 13 : 0;
+    const at = (x, y) => H[clamp(y, 0, 255) * S2 + clamp(x, 0, 255)]; for (let y = 0; y < S2; y++) for (let x = 0; x < S2; x++) { const h = at(x, y), nx = (at(x - 2, y) - at(x + 2, y)) * .2, ny = (at(x, y - 2) - at(x, y + 2)) * .2, l = Math.hypot(nx, ny, 1), big = (at(x - 9, y) + at(x + 9, y) + at(x, y - 9) + at(x, y + 9)) / 4, rr = Math.hypot(x - 128, y - 128) / 128, k = ((y + (q >> 1) * S2) * W + x + (q % 2) * S2) * 4; D[k] = 127.5 + nx / l * 120; D[k + 1] = 127.5 + ny / l * 120; D[k + 2] = clamp(.55 + (h - big) * .035 + (h - 24) * .006, 0, 1) * 255; D[k + 3] = clamp(Math.pow(clamp(h / 58, 0, 1), .8) * (1 - smooth(clamp((rr - .5) / .46, 0, 1))) * (.72 + .5 * fb(x * .045 + o, y * .045 + 9)), 0, 1) * 255; }
+  }
+  const t = new THREE.DataTexture(D, W, W); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
 class Particles {
   constructor(max, additive, blood = false) {
     this.max = max; this.add = additive; this.list = []; const g = this.g = new THREE.InstancedBufferGeometry();
@@ -18,20 +28,20 @@ class Particles {
     const at = (n, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a.array; };
     this.p = at('iP', 4); this.c = at('iC', 4); this.v = at('iV', 4);
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { map: { value: Particles.tex ||= puffTexture() }, fc: { value: new THREE.Color() }, fd: { value: 0 }, lit: { value: 1 } },
-      vertexShader: `attribute vec4 iP,iC,iV;varying vec2 vU;varying vec4 vC;varying float vY,vD;varying float vR;varying vec2 vQ;uniform float fd;
+      transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { map: { value: additive ? Particles.tex ||= puffTexture() : Particles.bil ||= billowTexture() }, uSunV: { value: V(0, 1, 0) }, uSunK: { value: 1 }, uDim: { value: 1 }, fc: { value: new THREE.Color() }, fd: { value: 0 }, lit: { value: 1 } },
+      vertexShader: `attribute vec4 iP,iC,iV;varying vec2 vU;varying vec4 vC;varying float vY,vD;varying float vR;varying vec2 vQ;varying vec2 vRt;uniform float fd;
       void main(){vQ=position.xy;vC=iC;vec4 mv=viewMatrix*vec4(iP.xyz,1.);vec2 q=position.xy;float s=iP.w;
        vec3 vel=mat3(viewMatrix)*iV.xyz;float L=length(vel.xy);
        if(dot(iV.xyz,iV.xyz)>.0001){vec2 d=L>1e-4?vel.xy/L:vec2(0,1);mv.xy+=d*q.y*(s+L)+vec2(-d.y,d.x)*q.x*s;}
-       else{float a=iV.w;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));mv.xy+=r*q*s;}
+       else{float a=iV.w;vRt=vec2(cos(a),sin(a));mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));mv.xy+=r*q*s;}
        float qd=floor(mod(iV.w*7.3,4.));vR=dot(iV.xyz,iV.xyz)>.0001?1.:0.;
        vU=vR>.5?q:(q*.5+.5)*.5+vec2(mod(qd,2.),floor(qd/2.))*.5;vD=-mv.z;
        vY=(inverse(viewMatrix)*mv).y;gl_Position=projectionMatrix*mv;}`,
       fragmentShader: blood ? `varying vec2 vU,vQ;varying vec4 vC;varying float vR,vD;uniform vec3 fc;uniform float fd,lit;void main(){float l=length(vQ);if(l>.92)discard;float a=vC.a*smoothstep(3.,10.,vD)*smoothstep(.92,.7,l);if(a<.02)discard;vec3 c=vC.rgb*lit*(.55+.6*max(0.,vQ.y*.6+.4));c+=vec3(.5,.42,.42)*lit*smoothstep(.34,.05,length(vQ-vec2(-.25,.35)));c=mix(c,fc,1.-exp(-vD*vD*fd*fd));gl_FragColor=vec4(c,a);}` : additive ? `varying vec2 vU;varying vec4 vC;varying float vR,vD;uniform sampler2D map;uniform float fd;
       void main(){float a=vR>.5?exp(-dot(vU,vU)*vec2(3.5).x)*(1.-smoothstep(.7,1.,length(vU))):texture2D(map,vU).a;a*=vR>.5?1.:a;gl_FragColor=vec4(vC.rgb*a*vC.a*exp(-vD*vD*fd*fd),1.);
       #include <tonemapping_fragment>
-      }`: `varying vec2 vU,vQ;varying vec4 vC;varying float vY,vD;uniform sampler2D map;uniform vec3 fc;uniform float fd;
-      void main(){vec4 t=texture2D(map,vU);float a=t.a*vC.a*(1.-smoothstep(.15,.95,length(vQ)))*smoothstep(-1.,7.,vY)*smoothstep(3.,22.,vD);if(a<.004)discard;vec3 c=vC.rgb*(t.rgb/max(t.a,.01))*1.05;c=mix(c,fc,1.-exp(-vD*vD*fd*fd));gl_FragColor=vec4(c,a);}`
+      }`: `varying vec2 vU,vQ,vRt;varying vec4 vC;varying float vY,vD;uniform sampler2D map;uniform vec3 fc,uSunV;uniform float fd,uSunK,uDim;
+      void main(){vec4 t=texture2D(map,vU);float e=1.-min(1.,vC.a*1.5);float a=smoothstep(e*.62,e*.62+.42,t.a)*min(1.,vC.a*1.35)*smoothstep(-1.,5.,vY)*smoothstep(3.,22.,vD);if(a<.006)discard;vec2 n2=t.rg*2.-1.;n2=mat2(vRt.x,vRt.y,-vRt.y,vRt.x)*n2;vec3 nn=vec3(n2,sqrt(max(.05,1.-dot(n2,n2))));float w=dot(nn,uSunV);float li=mix(.95,mix(.42,1.42,smoothstep(-.55,.95,w))*mix(.62,1.08,t.b),uSunK);li+=uSunK*.3*pow(max(0.,-uSunV.z),3.)*(1.-t.a);vec3 c=vC.rgb*li*uDim*mix(vec3(.93,.97,1.06),vec3(1.05,1.,.93),smoothstep(-.2,.8,w)*uSunK);c=mix(c,fc,1.-exp(-vD*vD*fd*fd));gl_FragColor=vec4(c,a);}`
     }));
     this.m.frustumCulled = false; this.m.renderOrder = additive ? 6 : 5; fxRoot.add(this.m);
   }
@@ -72,7 +82,7 @@ function explosion(p, s = 1, col = null) {
   for (let i = 0; i < 5 * Q().parts; i++) part(glowP, p, jit(17 * s, 5), { life: rnd(.25, .5), s: rnd(2, 3.5) * s, grow: 5 * s, a: 1, r: c[0], g: c[1] * .8, b: c[2] * .6, cool: col ? .3 : 1, drag: 2.4 }); embers(p, 9 * s, s, c);
   for (let i = 0; i < 6 * Q().parts; i++) part(smokeP, p, jit(9 * s, 7), { life: rnd(2, 4.5), s: 3 * s, grow: 4 * s, a: .65, r: .14, g: .13, b: .13, drag: 1.4, fin: .1, grav: -1 });
   sparks(p, 14 * s, c, 55 * Math.sqrt(s)); S.boom(p, clamp(s, .5, 1.6)); shakeAt(p, .35 * s, 170 * s);
-  if (p.y < 14) dustRing(V(p.x, .5, p.z), .55 * s);
+  if (s > .45) glassWave(p, 24 + 22 * s); if (p.y < 14) dustRing(V(p.x, .5, p.z), .55 * s);
 }
 function shakeAt(p, amt, range = 150) { const d = p.distanceTo(G.cam.position); if (d < range) addTrauma(amt * (1 - d / range)); }
 function addTrauma(a) { G.trauma = Math.min(1.1, G.trauma + a); if (pad.on && a > .1) rumble(a, 180); }
