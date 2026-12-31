@@ -9,7 +9,7 @@ function resetFine(root) {
 }
 const rubCell = (i, k) => i < 0 || k < 0 || i >= N || k >= N ? 0 : city.heapH[i + N * k];
 function rubH(x, z) { if (!city.heapH) return 0; const u = (x + HALF) / CS - .5, v = (z + HALF) / CS - .5, i = Math.floor(u), k = Math.floor(v), a = u - i, b = v - k; return lerp(lerp(rubCell(i, k), rubCell(i + 1, k), a), lerp(rubCell(i, k + 1), rubCell(i + 1, k + 1), a), b); }
-const footH = (x, z) => groundH(x, z) + rubH(x, z);
+const footH = (x, z) => G.hang ? 0 : groundH(x, z) + rubH(x, z);
 function addHeap(x, z, h, cap = 9) { const i = toCell(x), k = toCell(z); if (i < 0 || k < 0 || i >= N || k >= N) return 0; const c = i + N * k; ruin.dirty = true; return city.heapH[c] = Math.max(city.heapH[c], Math.min(cap, city.heapH[c] + h)); }
 
 const PIECE_HP = { wall: 15, floor: 30, col: 46, part: 9, desk: 5 };

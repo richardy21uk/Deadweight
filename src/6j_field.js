@@ -27,10 +27,10 @@ function openRefit() {
   if (!RUN.offer.length) { const P = Object.keys(REFITS).filter(k => !RUN.L.includes(k) && (k !== 'lance' || G.player.sp.left === 'lance')); while (RUN.offer.length < 3 && P.length) RUN.offer.push(P.splice(Math.random() * P.length | 0, 1)[0]); }
   G.state = 'shop'; muteLoops(); document.exitPointerLock?.(); $('refit').hidden = false; $('refitT').textContent = `Wave ${G.wave} cleared`; $('refitN').innerHTML = `Next: <b>${tidy(WAVE_NAMES[G.wave] || 'Overtime')}</b>. ${waveLine(G.wave)}.`;
   $('refitC').innerHTML = RUN.offer.map((k, i) => `<button data-r="${k}"><i>${pad.used ? 'AXY'[i] : i + 1}</i><b>${REFITS[k][0]}</b><span>${REFITS[k][1]}</span></button>`).join('') || '<p>Every refit is fitted. There is nothing left to bolt on.</p>';
-  $('refitH').innerHTML = RUN.L.length ? 'Fitted: ' + RUN.L.map(k => `<b>${REFITS[k][0]}</b>`).join(', ') : ''; $('refitS').textContent = `Workshop: ${save.salvage} salvage`; $('refitGo').hidden = !!RUN.offer.length;
+  $('refitH').innerHTML = RUN.L.length ? 'Fitted: ' + RUN.L.map(k => `<b>${REFITS[k][0]}</b>`).join(', ') : ''; $('refitS').textContent = `Hangar: ${save.salvage} salvage`; $('refitGo').hidden = !!RUN.offer.length;
 }
 function closeRefit() { $('refit').hidden = true; G.state = 'play'; lastT = performance.now(); lockMouse(); G.player.refit(); rearm(); fpv(); }
-function pickRefit(i) { const k = RUN.offer[i]; if (!k || $('refit').hidden || !$('shop').hidden) return; takeRefit(k); closeRefit(); feed(REFITS[k][0] + ' fitted', true); }
+function pickRefit(i) { const k = RUN.offer[i]; if (!k || $('refit').hidden || HG.on) return; takeRefit(k); closeRefit(); feed(REFITS[k][0] + ' fitted', true); }
 function initRefit() {
   $('refitC').onclick = e => { const b = e.target.closest('button'); if (b) pickRefit(RUN.offer.indexOf(b.dataset.r)); }; $('refitGo').onclick = closeRefit; $('refitS').onclick = () => { $('refit').hidden = true; openShop(true); };
   addEventListener('keydown', e => { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (i >= 0) pickRefit(i); });

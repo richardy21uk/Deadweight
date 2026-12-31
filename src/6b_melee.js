@@ -3,7 +3,7 @@ const PUNCH = { jab: { w: .17, s: .15, r: .2, d: 150, reach: 82 }, cross: { w: .
 const COMBO = ['jab', 'cross', 'upper'], MELEE = new Set(['punch', 'blade', 'bat', 'claw', 'smash', 'charge', 'grab', 'throw', 'bite']);
 const HIT_AT = { swipe: .72, smash: 1.02, grab: .95, bite: .56 };
 // seconds until this unit's current move lands, or null: drives the timing ring
-function strikeIn(u) { const a = u.act; if (!a || a.hit) return null; if (a.type === 'hook') { const D = PUNCH[a.v]; return (D.w * (u === G.player ? 1 : 2.1) + D.s * .45) - a.t; } if (a.type === 'charge') { if (a.t < 1.1) return null; const g = G.player, d = g.pos.distanceTo(u.pos) - u.radius - g.radius - 44 * u.sc; return d / 48; } return HIT_AT[a.type] ? HIT_AT[a.type] - a.t : null; }
+function strikeIn(u) { const a = u.act; if (!a || a.hit) return null; if (a.type === 'rocket') return ROCKET.fire + .1 - a.t; if (a.type === 'hook') { const D = PUNCH[a.v]; return (D.w * (u === G.player ? 1 : 2.1) + D.s * .45) - a.t; } if (a.type === 'charge') { if (a.t < 1.1) return null; const g = G.player, d = g.pos.distanceTo(u.pos) - u.radius - g.radius - 44 * u.sc; return d / 48; } return HIT_AT[a.type] ? HIT_AT[a.type] - a.t : null; }
 const reachTo = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) - a.radius - b.radius, facing = (a, b) => { const f = yawDir(a.tyaw), dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; return (dx * f.x + dz * f.z) / (Math.hypot(dx, dz) || 1); };
 const holdDist = (a, b) => a.radius + b.radius + 8 + (b.isK || a.isK ? 27 * (a.isK ? a.sc : b.sc) : 24);
 
@@ -82,11 +82,11 @@ function pilotMelee(p, dt) {
   if (p.grabBy) { if (F) { p.mash++; addTrauma(.12); S.servo(p.chest()); cockpitKick(rnd(-.3, .3), 0, rnd(-.2, .2)); } p.block = 0; return true; }
   const B = (keys.KeyX || mouse.side || pad.b[4]) && !p.act && !p.blockLock && !p.held && !(p.parts.la.gone && p.parts.ra.gone); if (B) { p.blockT = p.block ? p.blockT + dt : 0; if (!p.block) S.servo(p.chest()); p.block = 1; } else p.block = 0;
   if (p.act?.type === 'hook') { if (F && p.act.go) p.act.q = true; return true; } if (p.act || p.block) return !!p.block;
-  if (F) { const f = canFinish(p); if (f) { p.start('finish', { foe: f }); f.pin = 1; finishCam(p, f); return true; } if (p.held) { p.start('bat', { s: p.held.side }); p.heat += 6; return true; } if (p.parts.la.gone && p.parts.ra.gone) return false; p.cmb = p.cmbT > 0 ? (p.cmb + 1) % 3 : 0; nextPunch(p); return true; } return false;
+  if (F) { const f = canFinish(p); if (!f && !p.held && !p.parts.ra.gone && p.grounded && (p.cd.rocket || 0) <= 0 && p.cmbT <= 0) { startRocket(p); return true; } if (f) { p.start('finish', { foe: f }); f.pin = 1; finishCam(p, f); return true; } if (p.held) { p.start('bat', { s: p.held.side }); p.heat += 6; return true; } if (p.parts.la.gone && p.parts.ra.gone) return false; p.cmb = p.cmbT > 0 ? (p.cmb + 1) % 3 : 0; nextPunch(p); return true; } return false;
 }
 // enemies read your wind-up and answer it
 function foeDefence(f, gap, dt) {
-  const P = G.player, a = P.act, reach = gap - (f.isK ? 27 * f.sc : 20); if (f.isK || !a || a === f.seen || reach > 46 || !['hook', 'blade', 'bat'].includes(a.type)) return f.block > 0; f.seen = a; f.read = (f.read || 0) * .7; const r = Math.random() + f.read, arms = !f.parts.la.gone && !f.parts.ra.gone; if (arms && r < { jackal: .22, warden: .42, goliath: .5 }[f.type]) { f.block = a.type === 'hook' ? .95 : 1.3; f.read += .3; f.act = null; S.servo(f.chest()); return true; }
+  const P = G.player, a = P.act, reach = gap - (f.isK ? 27 * f.sc : 20); if (f.isK || !a || a === f.seen || reach > 46 || !['hook', 'blade', 'bat', 'rocket'].includes(a.type)) return f.block > 0; f.seen = a; f.read = (f.read || 0) * .7; const r = Math.random() + f.read, arms = !f.parts.la.gone && !f.parts.ra.gone; if (arms && r < { jackal: .22, warden: .42, goliath: .5 }[f.type]) { f.block = a.type === 'hook' ? .95 : 1.3; f.read += .3; f.act = null; S.servo(f.chest()); return true; }
   if (r < { jackal: .7, warden: .55, goliath: 0 }[f.type] && f.grounded && !f.downed) { const s = Math.random() < .5 ? 1 : -1, d = yawDir(f.tyaw + s * 1.9); f.vel.addScaledVector(d, 42); f.read += .35; f.act = null; f.dodge = .5; S.boom(f.pos, .5); for (let i = 0; i < 8; i++) fire(f.bone('torso', s * -9, 10, 9), 1.4); return true; } return false;
 }
 function drawMelee(x, T, w, h, p) {
