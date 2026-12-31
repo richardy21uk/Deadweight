@@ -95,7 +95,7 @@ function lightAt(p, col, i, d = .3, range = 160) { let b = lights[0]; for (const
 function shardGeo(seed, sx, sy, sz) { const g = new THREE.BoxGeometry(1, 1, 1, 2, 1, 2).toNonIndexed(), p = g.attributes.position, m = {}, r = rng(seed); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(2)).join(); const o = m[k] ||= [r() * .5 - .25, r() * .4 - .2, r() * .5 - .25]; p.setXYZ(i, (p.getX(i) + o[0]) * sx, (p.getY(i) + o[1]) * sy, (p.getZ(i) + o[2]) * sz); } g.computeVertexNormals(); g.deleteAttribute('uv'); return g; }
 const debris = { n: 0, kinds: [] };
 {
-  const mat = patchMat(new THREE.MeshStandardMaterial({ roughness: .92 }), 'debris', { vHead: 'varying vec3 vO;', vMain: 'vO=position;', fHead: 'varying vec3 vO;', color: `float dn=vn3(vO*9.);diffuseColor.rgb*=.55+.7*dn;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.08,.05),step(.8,vn3(vO*vec3(3.,14.,3.))));` });
+  const mat = patchMat(new THREE.MeshStandardMaterial({ roughness: .92 }), 'debris', { vHead: 'varying vec3 vO;', vMain: 'vO=position;', fHead: 'varying vec3 vO;', color: `float dn=vn3(vO*9.);diffuseColor.rgb*=.55+.7*dn;{vec3 g=vO*9.,i=floor(g);float s=h31(i),r=length(fract(g)-.5);diffuseColor.rgb*=mix(1.,mix(.55,1.35,fract(s*13.)),step(.5,s)*smoothstep(.42,.3,r)*.7);}diffuseColor.rgb*=.85+.3*vn3(vO*27.);` });
   for (const [s, a, b, c] of [[1, 1.3, .5, 1], [2, .8, .8, .9], [3, .22, .22, 2.4], [4, 1.8, .22, 1.4]]) {
     const m = new THREE.InstancedMesh(shardGeo(s, a, b, c), mat, 650); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; fxRoot.add(m); debris.kinds.push({ m, list: [], next: 0 });
   }

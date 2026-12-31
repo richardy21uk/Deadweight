@@ -29,6 +29,8 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `4f_ruin.js` | Collapse: cracking bodies, dust fronts, frayed edges, glass waves, rubble mounds |
 | `5_rigs.js` | Mech and kaiju models, walk cycle |
 | `5e_inside.js` | Furnished rooms behind every wall, and the people in them |
+| `5f_human.js` | Sculpted people: the one on the windscreen, and the sculpting tool |
+| `5g_rooms.js` | Close-up furniture and people indoors |
 | `6_units.js`, `6b_melee.js`, `6c_salvage.js` | Weapons, AI, melee, workshop |
 | `6d_cine.js` | Entrances, finisher camera, difficulty, key bindings, prompts |
 | `4e_cull.js` | Skips distant and off-screen street detail |
