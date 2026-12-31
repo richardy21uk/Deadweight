@@ -3,7 +3,7 @@ const PUNCH = { jab: { w: .17, s: .15, r: .2, d: 150, reach: 82 }, cross: { w: .
 const COMBO = ['jab', 'cross', 'upper'], MELEE = new Set(['punch', 'blade', 'bat', 'claw', 'smash', 'charge', 'grab', 'throw', 'bite']);
 const HIT_AT = { swipe: .72, smash: 1.02, grab: .95, bite: .56 };
 // seconds until this unit's current move lands, or null: drives the timing ring
-function strikeIn(u) { const a = u.act; if (!a || a.hit) return null; if (a.type === 'rocket') return ROCKET.fire + .1 - a.t; if (a.type === 'hook') { const D = PUNCH[a.v]; return (D.w * (u === G.player ? 1 : 2.1) + D.s * .45) - a.t; } if (a.type === 'charge') { if (a.t < 1.1) return null; const g = G.player, d = g.pos.distanceTo(u.pos) - u.radius - g.radius - 44 * u.sc; return d / 48; } return HIT_AT[a.type] ? HIT_AT[a.type] - a.t : null; }
+function strikeIn(u) { const a = u.act; if (!a || a.hit) return null; if (a.type === 'rocket') return a.ph === 4 ? null : ROCKET.hitT - a.t; if (a.type === 'hook') { const D = PUNCH[a.v]; return (D.w * (u === G.player ? 1 : 2.1) + D.s * .45) - a.t; } if (a.type === 'charge') { if (a.t < 1.1) return null; const g = G.player, d = g.pos.distanceTo(u.pos) - u.radius - g.radius - 44 * u.sc; return d / 48; } return HIT_AT[a.type] ? HIT_AT[a.type] - a.t : null; }
 const reachTo = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) - a.radius - b.radius, facing = (a, b) => { const f = yawDir(a.tyaw), dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; return (dx * f.x + dz * f.z) / (Math.hypot(dx, dz) || 1); };
 const holdDist = (a, b) => a.radius + b.radius + 8 + (b.isK || a.isK ? 27 * (a.isK ? a.sc : b.sc) : 24);
 
