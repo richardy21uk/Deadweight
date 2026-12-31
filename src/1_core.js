@@ -66,7 +66,7 @@ float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn3(p);p=p*2.03+17.
 // settled snow: whitens whatever faces up, on every patched material
 const SNOW = `if(uSnow>.01){vec3 sW=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition;float sU=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)+(vn2(sW.xz*.9)-.5)*.3;float sk=smoothstep(.5,.78,sU)*smoothstep(0.,.3,uSnow*1.25-.75*vn2(sW.xz*.11)-.2*vn2(sW.xz*.7));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),sk*.93);roughnessFactor=mix(roughnessFactor,.82,sk);metalnessFactor*=1.-sk;}`;
 // patch a standard material: inject code at the usual hooks
-function patchMat(mat, key, { vHead = '', vMain = '', fHead = '', color = '', rough = '', metal = '', normal = '', emissive = '' }, uniforms = {}) {
+function patchMat(mat, key, { vHead = '', vMain = '', fHead = '', color = '', rough = '', metal = '', normal = '', emissive = '', occ = '' }, uniforms = {}) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vHead).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vMain);
@@ -76,7 +76,7 @@ function patchMat(mat, key, { vHead = '', vMain = '', fHead = '', color = '', ro
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rough)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + metal)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + normal)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + emissive + (/water|skin/.test(key) ? '' : SNOW));
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + emissive + (/water|skin/.test(key) ? '' : SNOW)).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + (occ && `{float oK=${occ};reflectedLight.indirectDiffuse*=oK;reflectedLight.indirectSpecular*=oK*oK;reflectedLight.directSpecular*=.35+.65*oK;}`));
   };
   mat.customProgramCacheKey = () => key;
   return mat;

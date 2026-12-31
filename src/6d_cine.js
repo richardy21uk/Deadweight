@@ -58,5 +58,5 @@ function drawDirector(x, T, w, h, dt) {
   if (settings.fps) T(`${Math.round(1000 / Math.max(1, G.ms || 16))} FPS   ${Math.round(dynPR * 100)}% RES`, 17, w - 24, 30, '#fff', 'right', 600);
 }
 // build the next wave's bodies while nothing is happening, so arrivals never hitch
-const rigPool = {}; function prepare(types) { for (const t of types) if (!(rigPool[t] ||= []).length) rigPool[t].push(KAIJU[t] ? buildKaiju(KAIJU[t]) : buildMech(CHASSIS[t])); }
-const rigFor = (t, sp, own) => !own && rigPool[t]?.length ? rigPool[t].pop() : KAIJU[t] ? buildKaiju(sp) : buildMech(sp);
+const aged = sp => { const r = buildMech(sp); ageRig(r, sp.name + (sp.gun || '')); return r; }; const rigPool = {}; function prepare(types) { for (const t of types) if (!(rigPool[t] ||= []).length) rigPool[t].push(KAIJU[t] ? buildKaiju(KAIJU[t]) : aged(CHASSIS[t])); }
+const rigFor = (t, sp, own) => !own && rigPool[t]?.length ? rigPool[t].pop() : KAIJU[t] ? buildKaiju(sp) : aged(sp);

@@ -8,30 +8,36 @@ function cbox(w, h, d, c = .4, tx = 1, tz = 1, bx = 1, bz = 1, shz = 0) {
 const cy = (a, b, h, s = 14) => flatN(new THREE.CylinderGeometry(a, b, h, s)), sph = (r, a = 14, b = 10) => { const g = new THREE.SphereGeometry(r, a, b).toNonIndexed(); g.deleteAttribute('uv'); return g; }, tor = (r, t, a = 8, b = 20) => { const g = new THREE.TorusGeometry(r, t, a, b).toNonIndexed(); g.deleteAttribute('uv'); return g; };
 function hose(pts, r) { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), 14, r, 6).toNonIndexed(); g.deleteAttribute('uv'); return g; }
 
-const PAINT_F = `varying vec3 vO,vON;uniform vec3 uA;uniform vec3 uRimC;uniform float uPanel,uWear,uHurtM,uHitM,uGore;vec3 pEm;float pRo,pMe;vec2 pB;`;
+const PAINT_F = `varying vec3 vO,vON,vAg;uniform vec3 uA;uniform vec3 uRimC;uniform float uPanel,uWear,uHurtM,uHitM,uGore;vec3 pEm;float pRo,pMe;vec2 pB;`;
 const BUMP = '{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt_=dot(sx,r1);vec3 gd=sign(dt_)*(pB.x*r1+pB.y*r2),bn=abs(dt_)*normal-gd*.8;float bl=dot(bn,bn);if(bl>1e-14&&bl<1e12)normal=bn/sqrt(bl);}';
 function paint(color, { metal = .35, rough = .5, panel = 2.4, wear = .5, dry = false, plates = null } = {}) {
   const u = { uPanel: { value: panel }, uWear: { value: wear }, uHurtM: { value: 0 }, uHitM: { value: 0 }, uGore: { value: 0 } }; if (dry) { u.uWet = { value: 0 }; u.uSnow = { value: 0 }; }
   if (plates) u.uPl = plates; const P_ = plates ? PLATE_V : { h: '', m: '' };
   const m = patchMat(new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough }), plates ? 'paintP' : dry ? 'paintD' : 'paint', {
-    vHead: 'varying vec3 vO,vON;' + P_.h, vMain: 'vO=position;vON=normal;' + P_.m, fHead: PAINT_F.replace('uniform vec3 uA;', '') + (plates ? 'flat varying vec4 vPl;' : ''),
+    vHead: 'varying vec3 vO,vON,vAg;attribute vec2 aAg;' + P_.h, vMain: 'vO=position;vON=normal;vAg=vec3(aAg,(modelMatrix*vec4(position,1.)).y);' + P_.m, fHead: PAINT_F.replace('uniform vec3 uA;', '') + (plates ? 'flat varying vec4 vPl;' : ''),
     normal: plates ? 'if(vPl.x>.12){vec3 fn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));vec3 cr=vec3(vn3(vO*1.6),vn3(vO*1.6+9.),vn3(vO*1.6+21.))-.5;normal=normalize(mix(normal,fn,min(1.,vPl.x*1.6))+cr*vPl.x*.9);}' + BUMP : BUMP,
     color: `{vec3 n=abs(vON);vec2 q=n.x>n.y&&n.x>n.z?vO.zy:n.y>n.z?vO.xz:vO.xy;float fw=max(fwidth(q.x),fwidth(q.y));float lod=1.-smoothstep(.06,.4,fw);pEm=vec3(0);
     vec2 g=q/uPanel;vec2 id=floor(g),f=fract(g);vec2 mg=vec2(floor(q.x/(uPanel*3.)),floor(q.y/(uPanel*2.)));
     vec2 e=vec2(min(h21(vec2(id.x,mg.y)+.5)>.52?f.x:9.,h21(vec2(id.x+1.,mg.y)+.5)>.52?1.-f.x:9.),min(h21(vec2(id.y,mg.x)+7.5)>.5?f.y:9.,h21(vec2(id.y+1.,mg.x)+7.5)>.5?1.-f.y:9.))*uPanel;float ed=min(e.x,e.y);float line=1.-smoothstep(.018,.018+max(.045,fw),ed);
-    float h=h21(id);vec3 c=diffuseColor.rgb*(.95+.08*h);c=mix(c,c*.62,step(.94,h));
+    float h=h21(id);vec3 c=diffuseColor.rgb*(.88+.22*h);c=mix(c,c*.55,step(.95,h));
     vec2 rv=abs(e-.2);float riv=1.-smoothstep(.05,.08,length(min(rv,vec2(1.))));c*=1.-.25*riv*lod*step(.6,h);
     float gr=fbm3(vO*.35),fi=fbm3(vO*2.3);float chip=smoothstep(.83-uWear*.07,.87,fi+(1.-smoothstep(0.,.3,ed))*.2*uWear);float scr=smoothstep(.985,1.,vn2(vec2(q.x*.35+q.y*.12,q.y*7.+q.x*2.2)))*lod;
     pRo=roughnessFactor0;pMe=metalnessFactor0;
     c*=.8+.42*fbm3(vO*.9+13.);c=mix(c,vec3(dot(c,vec3(.33))),.16*gr);c=mix(c,vec3(.24,.235,.225),max(chip*.8,scr*.35));vec2 bg=vec2(mod(q.x+.3,1.15)-.57,e.y-.26);vec2 bh=vec2(e.x-.26,mod(q.y+.3,1.15)-.57);float bo=max(1.-smoothstep(.07,.1+fw*.4,length(bg)),1.-smoothstep(.07,.1+fw*.4,length(bh)))*lod;c=mix(c,c*.45+.03,bo*.75);pMe=mix(pMe,.9,chip);pRo=mix(pRo,.42,chip);
+    { // age: bright metal rubbed through on corners, soot and oil packed into corners the rain cannot reach, street dust up the shins
+    float eg=vAg.y*smoothstep(.44,.66,fi*.75+gr*.4+uWear*.06)*(.4+.6*uWear);c=mix(c,vec3(.3,.29,.275),eg*.85);pMe=mix(pMe,.95,eg);pRo=mix(pRo,.3,eg);
+    float oc=vAg.x;float gm=smoothstep(.12,.75,oc+(gr-.45)*.5);c=mix(c,c*vec3(.3,.27,.25)+vec3(.006,.005,.004),gm*.75);pRo=mix(pRo,.82,gm*.7);pMe*=1.-.6*gm;
+    float leak=smoothstep(.62,.7,vn2(vec2(q.x*1.3,floor(q.y*.12)*5.)))*smoothstep(.25,.6,oc)*smoothstep(.75,.3,fract(q.y*.12+.3));c=mix(c,vec3(.012,.01,.008),leak*.6);pRo=mix(pRo,.2,leak*.6);
+    float du=smoothstep(30.,3.,vAg.z)*smoothstep(.3,.62,gr*.7+fi*.45)*(1.-uWet);c=mix(c,vec3(.2,.175,.145)*(.7+.5*fi),du*.55);pRo=mix(pRo,.95,du*.6);pMe*=1.-.5*du;
+    float fl=smoothstep(.58,.72,fbm3(vO*.6+40.));pRo=clamp(pRo+(fl-.4)*.16,.05,1.);}
     float str=smoothstep(.5,.8,fbm2(vec2(q.x*1.6,q.y*.18)+7.));c*=1.-.62*str*smoothstep(.3,.65,gr);c=mix(c,vec3(.17,.075,.035),smoothstep(.6,.82,gr+.18*str)*.55);c=mix(c,c+vec3(.05,.05,.045),smoothstep(.62,.8,fbm2(vec2(q.x*2.4,q.y*.3)+31.))*.6);
     c*=1.-.6*line*lod;pRo=mix(pRo,.9,line*lod);
     float sc=smoothstep(1.05-uHurtM,.95-uHurtM*.6,fbm3(vO*.5+5.));c=mix(c,vec3(.02,.018,.016),sc*.9*step(.02,uHurtM));pRo=mix(pRo,.95,sc*step(.02,uHurtM));
     float hot=smoothstep(.025,0.,abs(fbm3(vO*.5+5.)-(1.-uHurtM*.75)))*step(.25,uHurtM);pEm+=vec3(2.6,.7,.12)*hot*(.6+.4*sin(uTime*5.+vO.y));
-    pEm+=vec3(1.,.85,.6)*step(.975,h21(id*1.7+9.))*step(max(abs(f.x-.5)*uPanel,abs(f.y-.5)*uPanel*2.2),.16)*lod*mix(.25,2.2,uNight);pEm+=vec3(1.,.8,.6)*uHitM*.3;float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);pEm+=c*uRimC*(.22+1.1*rim);
+    pEm+=vec3(1.,.85,.6)*step(.975,h21(id*1.7+9.))*step(max(abs(f.x-.5)*uPanel,abs(f.y-.5)*uPanel*2.2),.16)*lod*mix(.25,2.2,uNight);pEm+=vec3(1.,.8,.6)*uHitM*.3;float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);pEm+=c*uRimC*(.22+1.1*rim)*(1.-.8*vAg.x);diffuseColor.a*=1.;
     float rnl=smoothstep(.55,.75,vn2(vec2(q.x*2.,q.y*.5+uTime*1.3)));pRo=mix(pRo,.16,uWet*(.45+.4*rnl));c*=1.-.25*uWet;
     PLATEX if(uGore>.01){float gb=fbm3(vec3(vO.x*.33,vO.y*.16,vO.z*.33)+21.)+.16*vn3(vO*vec3(1.6,.4,1.6));float gm=smoothstep(.98-uGore*.5,1.03-uGore*.5,gb+.12);c=mix(c,vec3(.13,.004,.006)*(.6+.8*fi),gm*.92);pRo=mix(pRo,.14,gm);pMe=mix(pMe,.05,gm);}float hh=(-line*.05-bo*.045+riv*step(.6,h)*.05)*lod+fbm3(vO*.5+3.)*DENT+vn3(vO*3.1)*.008*lod;pB=vec2(dFdx(hh),dFdy(hh));diffuseColor.rgb=c;}`.replace('PLATEX', plates ? 'float bu=smoothstep(1.02-vPl.x*.75,.98-vPl.x*.45,fbm3(vO*.75+3.)+.12*vPl.x)*step(.05,vPl.x);c=mix(c,vec3(.03,.026,.022),bu);pRo=mix(pRo,.95,bu);pMe=mix(pMe,.2,bu);float hn=fbm3(vO*.75+3.);pEm+=vec3(2.6,.62,.1)*vPl.w*smoothstep(.09,0.,abs(hn-(.98-vPl.x*.5)))*(.3+fi)+vec3(1.1,.22,.03)*vPl.w*smoothstep(.5,.75,hn)*.8;' : '').replace('DENT', dry ? '.02' : '.07').replace(/roughnessFactor0/g, 'roughness').replace(/metalnessFactor0/g, 'metalness'),
-    rough: 'roughnessFactor=pRo;', metal: 'metalnessFactor=pMe;', emissive: 'totalEmissiveRadiance+=pEm;'
+    rough: 'roughnessFactor=pRo;', metal: 'metalnessFactor=pMe;', emissive: 'totalEmissiveRadiance+=pEm;', occ: '1.-.88*vAg.x'
   }, u); m.u = u; return m;
 }
 // one texel per armour plate: x dent, y gone, z hanging loose, w heat
@@ -55,6 +61,23 @@ class Builder {        // collects parts per bone + material, then welds each se
   greeble(bone, mat, seed, n, c, sz, ax) { const R = rng(seed); for (let i = 0; i < n; i++) { const w = .3 + R() * 1.3, h = .3 + R() * 1.3, d = .25 + R() * .6; const p = [c[0] + (R() - .5) * sz[0], c[1] + (R() - .5) * sz[1], c[2] + (R() - .5) * sz[2]]; this.add(bone, mat, R() < .7 ? cbox(ax === 0 ? d : w, ax === 1 ? d : h, ax === 2 ? d : w, .08) : cy(.25 + R() * .3, .3 + R() * .3, d + .4, 8), p, ax === 2 ? [1.57 * (R() < .3), 0, 0] : [0, 0, 0]); } }
   weld(bone, mats, node) { for (const k in this.b[bone] || {}) { const m = new THREE.Mesh(mergeGeometries(this.b[bone][k]), mats[k]); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (this.pm?.includes(k)) m.customDepthMaterial = this.depth; if (k === 'K') { this.bi = this.bi || {}; const id = this.bi[bone] ??= Object.keys(this.bi).length, c = m.geometry.attributes.position.count; m.geometry.setAttribute('aB', new THREE.BufferAttribute(new Float32Array(c).fill(id), 1)); } node.add(m); } }
 }
+// how shut-in is every corner? Voxelise the standing machine once, look out from each vertex, and mark the thin chamfers that lose their paint first
+const AGED = {};
+function ageRig(rig, id) {
+  const { n, root } = rig, C = 1.25, X0 = -46, Y0 = -4, Z0 = -40, NX = 74, NY_ = 84, NZ = 64, G_ = new Uint8Array(NX * NY_ * NZ), L = [], a = V(), b = V(), c = V(), nn = V(), m3 = new THREE.Matrix3(), inv = new THREE.Matrix4();
+  for (const [s, m] of [['L', -1], ['R', 1]]) { const H = V(m * rig.hipX, rig.hipY, 0), E = solveLimb(n['th' + s], n['sh' + s], H, V(m * (rig.stance || 9), rig.ankle, 0), rig.L1, rig.L2, V(0, 0, rig.rev ? 1 : -1)); n['ft' + s].position.copy(E); solveLimb(n['ua' + s], n['la' + s], V(m * rig.shoulder.x, rig.shoulder.y, rig.shoulder.z), V(m * (rig.shoulder.x + 5), rig.shoulder.y - 27, -5), rig.A1, rig.A2, V(m * .5, 0, 1)); }
+  n.hip.position.y = rig.hipY; root.updateMatrixWorld(true); inv.copy(root.matrixWorld).invert(); const cell = (x, y, z) => { const i = (x - X0) / C | 0, j = (y - Y0) / C | 0, k = (z - Z0) / C | 0; return i < 0 || j < 0 || k < 0 || i >= NX || j >= NY_ || k >= NZ ? -1 : i + NX * (j + NY_ * k); };
+  root.traverse(o => { if (!o.isMesh || !o.geometry.attributes.normal || o.material.transparent || o === n.blade) return; o.mx = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); if (o.isInstancedMesh) return; const p = o.geometry.attributes.position, ix = o.geometry.index, N_ = ix ? ix.count : p.count, at = (v, i) => v.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(o.mx); for (let i = 0; i < N_; i += 3) { at(a, i); at(b, i + 1); at(c, i + 2); const s = Math.min(14, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / C)); for (let u = 0; u <= s; u++) for (let v = 0; v <= s - u; v++) { const q = u / s, r = v / s, t = 1 - q - r, k = cell(a.x * t + b.x * q + c.x * r, a.y * t + b.y * q + c.y * r, a.z * t + b.z * q + c.z * r); if (k >= 0) G_[k] = 1; } } if (o.material.u?.uWear && !ix) L.push(o); });
+  const D = []; for (let i = 0; i < 10; i++) { const y = 1 - i / 10 * .62, r = Math.sqrt(1 - y * y), t = i * 2.39996; D.push([Math.cos(t) * r, y, Math.sin(t) * r]); } const T = V(), S = V(), store = AGED[id] ||= []; let li = 0;
+  for (const o of L) {
+    const p = o.geometry.attributes.position, q = o.geometry.attributes.normal; let A = store[li++]; if (!A || A.length !== p.count * 2) { A = new Float32Array(p.count * 2); m3.getNormalMatrix(o.mx); let lx = 1e9, ly, lz, ln = 9, lo = 0;
+      for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); const e0 = a.distanceTo(b), e1 = b.distanceTo(c), e2 = c.distanceTo(a), mx = Math.max(e0, e1, e2), ar = T.subVectors(b, a).cross(S.subVectors(c, a)).length(), al = ar / (mx || 1); nn.fromBufferAttribute(q, i); const ax = Math.max(Math.abs(nn.x), Math.abs(nn.y), Math.abs(nn.z)), eg = al < .75 && ax < .93 ? 1 : 0;
+        for (let j = 0; j < 3; j++) { const v = j ? j < 2 ? b : c : a; nn.fromBufferAttribute(q, i + j).applyMatrix3(m3).normalize(); v.applyMatrix4(o.mx); T.set(Math.abs(nn.y) > .8 ? 1 : 0, Math.abs(nn.y) > .8 ? 0 : 1, 0).cross(nn).normalize(); S.crossVectors(nn, T); let hit = 0; for (const d of D) { const dx = T.x * d[0] + nn.x * d[1] + S.x * d[2], dy = T.y * d[0] + nn.y * d[1] + S.y * d[2], dz = T.z * d[0] + nn.z * d[1] + S.z * d[2]; for (let k = 0; k < 4; k++) { const l = AO_L[k], g = cell(v.x + nn.x * 1.5 + dx * l, v.y + nn.y * 1.5 + dy * l, v.z + nn.z * 1.5 + dz * l); if (g >= 0 && G_[g]) { hit += AO_W[k]; break; } } } A[(i + j) * 2] = clamp((hit / D.length - .3) * 1.35, 0, 1); A[(i + j) * 2 + 1] = eg; } }
+      store[li - 1] = A; }
+    o.geometry.setAttribute('aAg', new THREE.BufferAttribute(A, 2));
+  }
+}
+const AO_L = [.8, 2.4, 4.8, 8], AO_W = [1, .85, .6, .35];
 // two-bone solve in the parent's space; limbs are modelled hanging down -Y with their front on the pole side
 const _u = V(), _w = V(), _k = V(), _bx = V(), _by = V(), _bz = V(), _bm = new THREE.Matrix4();
 function orient(node, from, to, pole) { _by.subVectors(from, to).normalize(); _bz.copy(pole).addScaledVector(_by, -pole.dot(_by)).normalize().negate(); _bx.crossVectors(_by, _bz); _bm.makeBasis(_bx, _by, _bz); node.quaternion.setFromRotationMatrix(_bm); node.position.copy(from); }
@@ -73,15 +96,15 @@ const CHASSIS = {
   goliath: { name: 'Goliath', role: 'Assault mech', A: 0x4c3d40, B: 0x636063, C: 0x8a1622, glow: 0xff2050, core: 0xff2050, bulk: 1.28, speed: 11.5, turn: .75, hp: 2.1, gun: 'rail', scale: 1.14, foe: 'mech' }
 };
 function plateTex() { const t = new THREE.DataTexture(new Float32Array(512 * 4), 512, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return { value: t }; }
-const partBones = (b) => ({ hd: ['head', 'neck', 'jaw'], ct: ['torso', 'hip', 'drL', 'drR', 'ldL', 'ldR'], la: ['uaL', 'laL', 'pdL'], ra: ['uaR', 'laR', 'pdR', 'gun'], ll: ['thL', 'shL', 'ftL', 'toL'], rl: ['thR', 'shR', 'ftR', 'toR'], tl: ['tl0', 'tl1', 'tl2', 'tl3', 'tl4', 'tl5', 'tl6', 'tl7', 'tl8'] });
+const partBones = (b) => ({ hd: ['head', 'neck', 'jaw'], ct: ['torso', 'hip', 'drL', 'drR', 'ldL', 'ldR'], la: ['uaL', 'laL', 'pdL', 'haL'], ra: ['uaR', 'laR', 'pdR', 'gun', 'haR'], ll: ['thL', 'shL', 'ftL', 'toL'], rl: ['thR', 'shR', 'ftR', 'toR'], tl: ['tl0', 'tl1', 'tl2', 'tl3', 'tl4', 'tl5', 'tl6', 'tl7', 'tl8'] });
 // ---- KAIJU. Skin is one displaced hull per bone; the glow lives under it.
 const KAIJU = {
-  mawler: { name: 'MAWLER', role: 'Category III · brawler', skin: [.16, .2, .21], belly: [.42, .38, .3], glow: 0x20d8ff, bulk: 1, scale: 1.02, hp: 3700, speed: 19, turn: 1.05, crest: 'blade', dmg: 1.15, atk: ['swipe', 'swipe', 'smash', 'charge', 'grab'] },
-  bilehorn: { name: 'BILEHORN', role: 'Category III · acid spitter', skin: [.26, .2, .12], belly: [.5, .42, .22], glow: 0xb4ff28, bulk: .9, scale: .96, hp: 2900, speed: 17, turn: 1.15, crest: 'horns', dmg: 0.8, atk: ['swipe', 'spit', 'spit', 'smash', 'grab'] },
-  tyrannus: { name: 'TYRANNUS', role: 'Category V · apex', skin: [.09, .085, .1], belly: [.25, .16, .15], glow: 0xff3a18, bulk: 1.18, scale: 1.4, hp: 9800, speed: 17, turn: .8, crest: 'crown', dmg: 1.5, atk: ['swipe', 'smash', 'breath', 'charge', 'breath', 'grab', 'tail', 'quake'] },
-  scarp: { name: 'SCARP', role: 'Category II · climber', skin: [.2, .15, .24], belly: [.45, .34, .4], glow: 0xb06aff, bulk: .78, scale: .76, hp: 2100, speed: 27, turn: 1.8, crest: 'fins', claws: 1, dmg: 1.0, brain: 'climb', atk: ['swipe', 'swipe', 'grab'] },
-  dredge: { name: 'DREDGE', role: 'Category III · burrower', skin: [.21, .17, .13], belly: [.4, .3, .2], glow: 0xffa020, bulk: 1.16, scale: .98, hp: 3000, speed: 14, turn: .95, crest: 'shovel', claws: 2, dmg: 1.1, brain: 'burrow', atk: ['swipe', 'smash', 'grab'] },
-  harrow: { name: 'HARROW', role: 'Category II · flyer', skin: [.14, .17, .22], belly: [.42, .3, .34], glow: 0xff4aa8, bulk: .7, scale: .72, hp: 1900, speed: 20, turn: 1.6, crest: 'fins', wings: 1, dmg: 0.7, brain: 'fly', atk: ['swipe', 'spit'] }
+  mawler: { name: 'MAWLER', role: 'Category III · brawler', skin: [.15, .185, .165], belly: [.42, .38, .3], glow: 0x20d8ff, bulk: 1, scale: 1.16, hp: 3700, speed: 19, turn: 1.05, crest: 'blade', dmg: 1.15, atk: ['bite', 'bite', 'swipe', 'swipe', 'smash', 'charge', 'grab'] },
+  bilehorn: { name: 'BILEHORN', role: 'Category III · acid spitter', skin: [.24, .215, .11], belly: [.5, .42, .22], glow: 0xb4ff28, bulk: .9, scale: 1.1, hp: 2900, speed: 17, turn: 1.15, crest: 'horns', dmg: 0.8, atk: ['bite', 'swipe', 'spit', 'spit', 'smash', 'grab'] },
+  tyrannus: { name: 'TYRANNUS', role: 'Category V · apex', skin: [.115, .09, .08], belly: [.25, .16, .15], glow: 0xff3a18, bulk: 1.18, scale: 1.5, hp: 8900, speed: 17, turn: .8, crest: 'crown', dmg: 1.36, atk: ['bite', 'bite', 'swipe', 'smash', 'breath', 'charge', 'breath', 'grab', 'tail', 'quake'] },
+  scarp: { name: 'SCARP', role: 'Category II · climber', skin: [.215, .155, .165], belly: [.45, .34, .4], glow: 0xb06aff, bulk: .78, scale: .9, hp: 2100, speed: 27, turn: 1.8, crest: 'fins', claws: 1, dmg: 1.0, brain: 'climb', atk: ['bite', 'bite', 'swipe', 'swipe', 'grab'] },
+  dredge: { name: 'DREDGE', role: 'Category III · burrower', skin: [.21, .17, .13], belly: [.4, .3, .2], glow: 0xffa020, bulk: 1.16, scale: 1.1, hp: 3000, speed: 14, turn: .95, crest: 'shovel', claws: 2, dmg: 1.1, brain: 'burrow', atk: ['bite', 'swipe', 'smash', 'grab'] },
+  harrow: { name: 'HARROW', role: 'Category II · flyer', skin: [.17, .165, .185], belly: [.42, .3, .34], glow: 0xff4aa8, bulk: .7, scale: .8, hp: 1900, speed: 20, turn: 1.6, crest: 'fins', wings: 1, dmg: 0.7, brain: 'fly', atk: ['bite', 'swipe', 'spit'] }
 };
 function hull(rings, seg = 26, amp = .5, seed = 1) {   // rings: [x,y,z, rx, ry(back/forth), tilt]
   const pts = [], sub = 5, R = []; for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < sub; j++) { const t = j / sub, a = rings[Math.max(0, i - 1)], b = rings[i], c = rings[i + 1], d = rings[Math.min(rings.length - 1, i + 2)]; R.push(b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); } R.push(rings[rings.length - 1]);

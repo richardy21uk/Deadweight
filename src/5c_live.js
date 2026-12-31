@@ -74,3 +74,4 @@ function dressMech(B, k, id, F, { CH, sq, y_ }) {
   for (const s of ['L', 'R']) { const e = s === 'L' ? -1 : 1, m = F.rev ? -e : e, h = 'sh' + s, f = 'ft' + s; const lx = onRing(F.SH.map(q => [y_(q[0]), q[1], q[2], q[3]]), m * 1.57, y_(-12), 1.6, F.ls)[0]; if (!jk) ladder(B, h, lx, 1, y_(-16.4), y_(-5), 1.57); B.add(h, 'Y', hose([[-m * r0_(F) * .8, -3, F.SH[0][2]], [-m * F.SH[1][1] * .8, y_(-8), F.SH[1][2] + 1], [-m * F.SH[1][1] * .5, y_(-14), F.SH[1][2] + .6]], .24)); B.add(f, 'W', cbox(.5, .25, .16, .04), [e * 1.6, -1.6, -4.9]); }
 }
 const r0_ = F => F.kn;
+

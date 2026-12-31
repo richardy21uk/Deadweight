@@ -1,7 +1,7 @@
 // ============================================================ MELEE: combos, blocks and parries, clinches, knockdowns, finishers
 const PUNCH = { jab: { w: .17, s: .15, r: .2, d: 150, reach: 82 }, cross: { w: .22, s: .17, r: .3, d: 240, reach: 86 }, upper: { w: .3, s: .2, r: .46, d: 340, reach: 80 }, hay: { w: .2, s: .2, r: .62, d: 330, reach: 90 } };
-const COMBO = ['jab', 'cross', 'upper'], MELEE = new Set(['punch', 'blade', 'bat', 'claw', 'smash', 'charge', 'grab', 'throw']);
-const HIT_AT = { swipe: .72, smash: 1.02, grab: .95 };
+const COMBO = ['jab', 'cross', 'upper'], MELEE = new Set(['punch', 'blade', 'bat', 'claw', 'smash', 'charge', 'grab', 'throw', 'bite']);
+const HIT_AT = { swipe: .72, smash: 1.02, grab: .95, bite: .56 };
 // seconds until this unit's current move lands, or null: drives the timing ring
 function strikeIn(u) { const a = u.act; if (!a || a.hit) return null; if (a.type === 'hook') { const D = PUNCH[a.v]; return (D.w * (u === G.player ? 1 : 2.1) + D.s * .45) - a.t; } if (a.type === 'charge') { if (a.t < 1.1) return null; const g = G.player, d = g.pos.distanceTo(u.pos) - u.radius - g.radius - 44 * u.sc; return d / 48; } return HIT_AT[a.type] ? HIT_AT[a.type] - a.t : null; }
 const reachTo = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) - a.radius - b.radius, facing = (a, b) => { const f = yawDir(a.tyaw), dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; return (dx * f.x + dz * f.z) / (Math.hypot(dx, dz) || 1); };
@@ -28,7 +28,7 @@ Object.assign(Unit.prototype, {
 });
 
 // aim a hand at a world position; writes the arm target for this frame
-function handTo(u, s, w, k = 260) { const a = u.arm[s]; a.t.copy(u.rig.n.torso.worldToLocal(_w.copy(w).clone())); const S_ = V((s === 'L' ? -1 : 1) * u.rig.shoulder.x, u.rig.shoulder.y, u.rig.shoulder.z), d = a.t.clone().sub(S_), L = u.rig.A1 + u.rig.A2; if (d.length() > L * .97) a.t.copy(S_).addScaledVector(d.normalize(), L * .97); a.k = k; a.set = true; }
+function handTo(u, s, w, k = 260) { const a = u.arm[s]; a.t.copy(u.rig.n.torso.worldToLocal(_w.copy(w).clone())); const S_ = V((s === 'L' ? -1 : 1) * u.rig.shoulder.x, u.rig.shoulder.y, u.rig.shoulder.z), d = a.t.clone().sub(S_), L = u.rig.A1 + u.rig.A2; if (d.length() > L * .97) a.t.copy(S_).addScaledVector(d.normalize(), L * .97); a.k = k; a.set = true; a.abs = true; }
 function lockTogether(u, f, dt, dist) { const d = yawDir(u.tyaw), D = dist || holdDist(u, f), k = 1 - Math.exp(-9 * dt); f.pin = .2; f.act = null; f.block = 0; f.charging = false; f.vel.multiplyScalar(Math.exp(-8 * dt)); f.pos.x = lerp(f.pos.x, u.pos.x + d.x * D, k); f.pos.z = lerp(f.pos.z, u.pos.z + d.z * D, k); f.yaw = wrap(f.yaw + wrap(u.tyaw + Math.PI - f.yaw) * k); f.tyaw = f.yaw; }
 
 const ACTS = {

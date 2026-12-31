@@ -1,0 +1,21 @@
+// ============================================================ LIZARD MOVES: bites from all fours, forepaw slams, gallops
+Object.assign(ACTS, {
+  bite(a, dt) {
+    const t = a.t, P = G.player, to = dirYaw(P.pos.x - this.pos.x, P.pos.z - this.pos.z); if (t < .44) { this.jaw = damp(this.jaw, .95, 12, dt); this.neckB = damp(this.neckB || 0, -.42, 11, dt); this.vel.multiplyScalar(Math.exp(-5 * dt)); this.turnTo(to, 2.2, dt); if (!a.r) { a.r = 1; S.roar(this.bone('head'), 1.5 / this.sc, .55); } }
+    else if (t < .68) { this.neckB = damp(this.neckB || 0, .34, 26, dt); if (!a.w) { a.w = 1; const f = yawDir(this.yaw); this.vel.x += f.x * 30; this.vel.z += f.z * 30; S.whoosh(this.chest(), 1); } if (t > .56 && !a.hit) { a.hit = 1; const h = this.bone('head', 0, -1, -14); a.on = this.strike(h, 10 * this.sc, 135 * this.sp.dmg, 82 * this.sc, 0, 'bite'); this.jaw = a.on ? .3 : 0; S.bone(h, a.on ? 1 : .6); if (a.on) { S.metal(h, .8); sparks(h, 24, [3, 1.8, .7], 40); } } }
+    else if (a.on && t < 1.35) { const q = Math.sin((t - .68) * 19); this.coil = q * .5; this.rollV += q * 9 * dt; this.jaw = .28; this.neckB = damp(this.neckB, .1, 6, dt); if (every('thr', .16)) { const h = this.bone('head', 0, -1, -13); sparks(h, 9, [3, 1.7, .6], 34); S.creak(h); if (this.pos.distanceTo(P.pos) < 95 * this.sc) { P.rollV += q * .7; hurtUnit(P, pick(['la', 'ra', 'll', 'rl']), 9 * this.sp.dmg, P.bone('torso', rnd(-8, 8), 6, -8), V(q, 0, 0), this, 'bite'); addTrauma(.14); } } }
+    else { this.neckB = damp(this.neckB || 0, 0, 7, dt); this.jaw = damp(this.jaw, 0, 7, dt); } if (t > (a.on ? 1.6 : 1.25)) { this.act = null; this.jaw = 0; this.neckB = 0; }
+  },
+  swipe(a, dt) {
+    if (a.lo === undefined) a.lo = this.up < .4 && Math.random() < .55; const A_ = this.arm[a.s], m = a.s === 'L' ? -1 : 1, t = a.t, set = (x, y, z, k) => { A_.t.set(x, y, z); A_.k = k; A_.set = true; }; this.jaw = damp(this.jaw, .7, 6, dt);
+    if (t < .62) { a.lo ? set(m * 36, 24, -10, 60) : set(m * 34, 32, 6, 50); this.tyawKick = m * .7; } else if (t < .95) { a.lo ? set(-m * 14, 14, -40, 430) : set(-m * 16, 8, -36, 420); this.tyawKick = -m * 3; if (!a.w) { a.w = 1; S.whoosh(this.chest(), 1.2); } if (t > .72 && !a.hit) { a.hit = 1; this.strike(this.bone('la' + a.s, 0, -24, 0), 15 * this.sc, 125 * this.sp.dmg, 78 * this.sc, m * .7, 'claw'); } } else this.tyawKick = 0; if (t > 1.45) { this.act = null; this.jaw = 0; }
+  },
+  smash(a, dt) {     // rear up, hang there, come down on both forefeet
+    const t = a.t; this.jaw = damp(this.jaw, 1, 6, dt); this.vel.multiplyScalar(Math.exp(-3 * dt)); if (t < .86) { for (const s of 'LR') setArm(this, s, 15, 47, -10, 46); if (!a.r) { a.r = 1; S.roar(this.bone('head'), 1.1 / this.sc, .8); } } else { if (t < 1.0) for (const s of 'LR') setArm(this, s, 13, 12, -34, 260); if (t > 1.02 && !a.hit) { a.hit = 1; const f = yawDir(this.tyaw), p = V(this.pos.x + f.x * 34 * this.sc, this.pos.y + 12, this.pos.z + f.z * 34 * this.sc); this.strike(p, 24 * this.sc, 190 * this.sp.dmg, 84 * this.sc, 0, 'smash'); p.y = 1; dustRing(p, 1.5); decal(p.x, p.z, 50); crushStreet(p, 22); S.boom(p, 1.2); shakeAt(p, .7, 200); this.jg && (this.jg.v.y -= 14); } } if (t > 1.9) { this.act = null; this.jaw = 0; }
+  },
+  charge(a, dt) {
+    const t = a.t, g = G.player; if (t < 1.1) { this.jaw = damp(this.jaw, 1, 8, dt); this.vel.multiplyScalar(Math.exp(-3 * dt)); this.crouch = damp(this.crouch || 0, 9, 5, dt); if (!a.r) { a.r = 1; S.roar(this.chest(), 1.1 / this.sc, 1.6); } this.turnTo(a.y = dirYaw(g.pos.x - this.pos.x, g.pos.z - this.pos.z), 1.5, dt); if (t > .5 && every('paw' + this.type, .3)) { const p = this.gait.h[a.pw = a.pw ? 0 : 1].p; dust(V(p.x, 2, p.z), 1.4, 3, 6); S.crash(p, .3); } }
+    else if (t < 3.6) { this.charging = true; this.mass = 5; this.jaw = .5; this.drive(48, dt, 60); this.tyaw = this.yaw; const p = this.bone('neck', 0, 0, -6); blast(p, 15 * this.sc, 900 * dt, yawDir(this.yaw), 1.4); if (!a.hit && g.pos.distanceTo(this.pos) < this.radius + g.radius + 44 * this.sc) { a.hit = 1; a.t = 3.5; this.strike(p, 20, 210 * this.sp.dmg, 95 * this.sc, 0, 'charge'); } } else { this.charging = false; this.mass = 0; this.jaw = 0; if (t > 4.3) this.act = null; }
+  }
+});
+{ const q = ACTS.quake; ACTS.quake = function (a, dt) { q.call(this, a, dt); if (this.isK && a.t >= 1.12) for (const s of 'LR') this.arm[s].set = false; }; }
