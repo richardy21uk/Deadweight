@@ -49,14 +49,13 @@ let hint = null; function updateHints(dt) {
   for (const h of HINTS) if (!settings.seen[h[0]] && (h.wait || 0) < G.real && h[2](p)) { hint = { h, t: 0 }; h.wait = G.real + 25; return; }
 }
 let cap = null; const caption = (t, s = 2.6) => { if (settings.caps) cap = { t, s }; };
-function drawDirector(x, T, w, h, dt) {
-  const c = G.cine; if (c) { const k = smooth(Math.min(c.t * 2.5, (c.dur - c.t) * 3)), b = h * .115 * k; x.fillStyle = '#000'; x.fillRect(0, 0, w, b); x.fillRect(0, h - b, w, b); if (c.nm) { const a = smooth((c.t - 1.1) * 2) * smooth((c.dur - c.t) * 2.5); x.globalAlpha = a; x.fillStyle = HC.r; x.fillRect(w * .07, h * .7, 7, 92); T(c.nm, 86, w * .07 + 26, h * .7 + 62, '#fff', 'left', 800); T(c.sub, 27, w * .07 + 28, h * .7 + 92, HC.w, 'left', 600); x.globalAlpha = 1; T('PRESS ANY KEY TO SKIP', 15, w * .95, h * .95, 'rgba(255,255,255,.6)', 'right', 600); } }
+function drawDirector(x, T, w, h, dt, PR) {
+  const c = G.cine; if (c) { const k = smooth(Math.min(c.t * 2.5, (c.dur - c.t) * 3)), b = h * .115 * k; x.fillStyle = '#000'; x.fillRect(0, 0, w, b); x.fillRect(0, h - b, w, b); if (c.nm) { const a = smooth((c.t - 1.1) * 2) * smooth((c.dur - c.t) * 2.5); x.globalAlpha = a; x.fillStyle = HC.r; x.fillRect(w * .07, h * .7, 7, 92); T(c.nm, 86, w * .07 + 26, h * .7 + 62, '#fff', 'left', 800); T(c.sub, 27, w * .07 + 28, h * .7 + 92, HC.w, 'left', 600); x.globalAlpha = 1; T('Press any key to skip', 15, w * .95, h * .95, 'rgba(255,255,255,.6)', 'right', 600); } }
   else {
-    const B = bossOf(); if (B) { const W = Math.min(620, w * .42), X = (w - W) / 2, Y = 186; T(B.name.toUpperCase(), 25, X, Y - 9, '#fff', 'left', 800); x.fillStyle = 'rgba(8,4,4,.72)'; x.fillRect(X - 3, Y - 3, W + 6, 16); B.lag = damp(B.lag ?? 1, B.hp, 2.2, dt); x.fillStyle = '#ffd9b0'; x.fillRect(X, Y, W * B.lag, 10); x.fillStyle = HC.r; x.fillRect(X, Y, W * clamp(B.hp, 0, 1), 10); }
-    if (hint) { const t = hint.h[1](), a = Math.min(1, hint.t * 4); x.globalAlpha = a; x.font = `700 24px ${FNT}`; const W = x.measureText(t).width + 48, Y = h * .672; x.fillStyle = hint.ok ? 'rgba(20,90,52,.86)' : 'rgba(8,16,22,.8)'; x.fillRect(w / 2 - W / 2, Y - 29, W, 44); x.fillStyle = hint.ok ? HC.g : HC.w; x.fillRect(w / 2 - W / 2, Y - 29, 5, 44); T(t, 24, w / 2, Y + 1, '#fff', 'center', 700); x.globalAlpha = 1; }
-    { let Y = h * (hint ? .672 : .7) - (hint ? 46 : 0); if (G.state === 'play') for (const [t, s, c, a] of (G.prompts || []).slice(0, 2)) { x.globalAlpha = a ?? 1; T(t, s, w / 2, Y, c, 'center', 700); Y -= s + 9; } x.globalAlpha = 1; G.prompts = null; }
+    const B = bossOf(), cx = w / 2; if (B) { const W = 440, X = cx - W / 2, Y = 172; T(say_(B.name), 20, X, Y - 8, INK, 'left', 700); if (B === G.target) T(Math.round(B.pos.distanceTo(G.player.pos)) + ' m', 17, X + W, Y - 8, '#a9c3cf', 'right'); x.fillStyle = 'rgba(6,14,20,.62)'; x.fillRect(X - 1, Y - 1, W + 2, 9); B.lag = damp(B.lag ?? 1, B.hp, 2.2, dt); x.fillStyle = '#ffe3c2'; x.fillRect(X, Y, W * clamp(B.lag, 0, 1), 7); x.fillStyle = HC.r; x.fillRect(X, Y, W * clamp(B.hp, 0, 1), 7); }
+    if (G.state === 'play') { PR.sort((a, b) => b[0] - a[0]); if (PR[0]?.[0] >= 7 || PR[0] && !hint) drawPrompt(x, cx, h * .645, PR[0][1]); else if (hint) { x.globalAlpha = Math.min(1, hint.t * 4); drawPrompt(x, cx, h * .645, hint.h[1](), hint.ok); x.globalAlpha = 1; } }
   }
-  if (cap) { cap.s -= dt; x.globalAlpha = clamp(cap.s * 3, 0, 1); T(cap.t, 21, w / 2, c ? h * .86 : h * .735, '#f2efe6', 'center', 600); x.globalAlpha = 1; if (cap.s <= 0) cap = null; }
+  if (cap) { cap.s -= dt; x.globalAlpha = clamp(cap.s * 3, 0, 1); T(cap.t, 20, w / 2, c ? h * .86 : h * .715, '#f2efe6', 'center', 600); x.globalAlpha = 1; if (cap.s <= 0) cap = null; }
   if (settings.fps) T(`${Math.round(1000 / Math.max(1, G.ms || 16))} FPS   ${Math.round(dynPR * 100)}% RES`, 17, w - 24, 30, '#fff', 'right', 600);
 }
 // build the next wave's bodies while nothing is happening, so arrivals never hitch

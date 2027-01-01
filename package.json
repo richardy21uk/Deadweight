@@ -1,0 +1,7 @@
+{
+  "name": "deadweight",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "sh build.sh && node release.mjs index.html" },
+  "devDependencies": { "@fontsource/saira-condensed": "6.0.1", "esbuild": "0.28.2", "three": "0.187.0" }
+}

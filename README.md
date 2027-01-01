@@ -12,7 +12,7 @@ Players find each other with PeerJS. The relay for networks that block direct co
 
 ## Changing it
 
-`index.html` is built, so edit the files in `src/` and run `sh build.sh`.
+`index.html` is built, so edit the files in `src/`, then run `npm install` once and `npm run build`. That joins the sources (`build.sh`) and packs the engine, fonts and game into one file (`release.mjs`).
 
 | File | What it holds |
 | --- | --- |
@@ -53,6 +53,7 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `4h_bridge.js` | The strait bridge: deck, towers, cables, traffic, and the viaduct that can be knocked down |
 | `6o_fuse.js` | Draws each machine as a few merged skins, and builds every shader before the fight |
 | `7_cockpit.js`, `7c_net.js` | Cockpit and HUD, online play |
+| `7b_hud.js` | The heads-up display: one strip, one alert, one prompt |
 | `7d_menu.js` | Main menu, match setup, online lobby, keyboard and gamepad navigation |
 | `8_game.js` | Modes, waves, main loop |
 

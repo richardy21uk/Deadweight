@@ -10,7 +10,6 @@ const KSHAPE = {   // proportions: w ribs, be belly, hu hump, nl/nr neck, hs hea
   dredge: { dl: .6, w: 1.28, be: 1.16, hu: 1.5, nl: .74, nr: 1.35, hs: .98, sn: .9, jw: 1, ar: 1.45, fa: 1.8, hn: 1.7, th: 1.02, tr: .78, tz: .8, sh: [18.4, 19], A: [14, 20], pat: 2 },
   harrow: { w: .88, be: .6, hu: .95, nl: 1.3, nr: .68, hs: .82, sn: 1.35, jw: .74, ar: .62, fa: .68, hn: .85, th: .82, tr: .62, tz: .7, sh: [12, 21], A: [15, 19], pat: 3, keel: 1 }
 };
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 function kaijuNodes(D) {       // skeleton in the pose it is sculpted in: arms half out, jaw open, knees soft
   const n = {}, root = new THREE.Group(); for (const b of KBN) n[b] = new THREE.Group(); n.waist = new THREE.Group(); root.add(n.hip, n.mid, n.thL, n.thR, n.shL, n.shR, n.ftL, n.ftR); n.hip.add(n.waist); n.waist.add(n.torso); n.torso.add(n.neck, n.uaL, n.uaR, n.laL, n.laR); n.neck.add(n.head); n.head.add(n.jaw); n.laL.add(n.haL); n.laR.add(n.haR); n.haL.position.y = n.haR.position.y = -D.A[1] * WRIST; for (const s of 'LR') { n['ha' + s].add(n['fg' + s]); n['fg' + s].add(n['fd' + s]); n['ft' + s].add(n['to' + s]); n['fg' + s].position.y = -D.A[1] * (.84 - WRIST) - 2 * D.hn; n['fd' + s].position.set(0, -3.75 * D.hn, .9 * D.hn); n['to' + s].position.set(0, -7.5, -5); } n.tail = []; for (let i = 0; i < 9; i++) { root.add(n['tl' + i]); n.tail.push(n['tl' + i]); n['tl' + i].p = V(); }
   n.waist.position.y = 2; n.hip.position.set(0, 37, 0); n.mid.position.set(0, 39, 0); n.neck.position.set(0, 25.5, -8); n.head.position.set(0, 9 * D.nl, -9.5 * D.nl); n.jaw.position.set(0, -2.2, 1); n.jaw.rotation.x = -.5; n.hip.rotation.x = -.34; n.torso.rotation.x = -.42; n.torso.position.y = 3.6; n.neck.rotation.x = .3; n.head.rotation.x = .3; n.mid.rotation.x = -.54;
@@ -49,6 +48,10 @@ function sculpt(D, n) {
   for (let i = 0; i < 9; i++) { const r = j => (6.2 * Math.pow(1 - j / 9.4, 1.15) + .55) * D.tr; C('tl' + i, [0, 0, -1], [0, -.4, 10], r(i), r(i + 1), 4, { j: i < 3 ? .3 : 0 }); if (i < 7) S_('tl' + i, [0, r(i) * .82, 5], [r(i) * .3, r(i) * .34, 4.4], 2); }
   return { P, M };
 }
+const bodies = {};
+// everything between the shape and the skin, kept in one piece with no outside help so that it can be handed to a worker
+function mesher(KBN, KPAR) {
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 function prim(p, x, y, z) {
   if (p.t) { const m = p.m, X = m[0] * x + m[1] * y + m[2] * z + m[3], Y = m[4] * x + m[5] * y + m[6] * z + m[7], Z = m[8] * x + m[9] * y + m[10] * z + m[11], r = p.r, a = X / r[0], b = Y / r[1], c = Z / r[2], k0 = Math.sqrt(a * a + b * b + c * c), A_ = a / r[0], B_ = b / r[1], C_ = c / r[2], k1 = Math.sqrt(A_ * A_ + B_ * B_ + C_ * C_); return k1 < 1e-6 ? -p.mn : k0 * (k0 - 1) / k1; }
   const X = x - p.ax, Y = y - p.ay, Z = z - p.az, t = Math.max(0, Math.min(1, (X * p.dx + Y * p.dy + Z * p.dz) / p.l2)), a = X - p.dx * t, b = Y - p.dy * t, c = Z - p.dz * t; return Math.sqrt(a * a + b * b + c * c) - (p.ra + (p.rb - p.ra) * t);
@@ -64,9 +67,8 @@ function relax(pos, idx, si, sw) {
   const L = []; for (let i = 0; i < N_; i++) if (on[i]) L.push(i); C.set(A); for (let it = 0; it < 22; it++) { for (const i of L) { const o = i * B_, n = st[i + 1] - st[i]; if (!n) continue; const l = lam[i], m = l / n; for (let b = 0; b < B_; b++) C[o + b] = A[o + b] * (1 - l); for (let q = st[i]; q < st[i + 1]; q++) { const p = nb[q] * B_; for (let b = 0; b < B_; b++) C[o + b] += A[p + b] * m; } } const t = A; A = C; C = t; }
   for (const i of L) { const o = i * B_, W = []; for (let b = 0; b < B_; b++) if (A[o + b] > .004) W.push([b, A[o + b]]); W.sort((a, b) => b[1] - a[1]); W.length = Math.min(4, W.length); const s = W.reduce((a, q) => a + q[1], 0) || 1; for (let j = 0; j < 4; j++) { si[i * 4 + j] = W[j] ? W[j][0] : 0; sw[i * 4 + j] = W[j] ? W[j][1] / s : 0; } }
 }
-const bodies = {};
-function bodyOf(type) {        // surface nets over the melted shape, then four bone weights per vertex
-  if (bodies[type]) return bodies[type]; const D = KSHAPE[type], { n, root } = kaijuNodes(D), { P, M } = sculpt(D, n), h = .7, S8 = 8, lo = [-58, -3, -72], hi = [58, 78, 106], dm = lo.map((v, i) => Math.ceil((hi[i] - v) / h / S8) * S8), [nx, ny, nz] = dm, F = new Float32Array(nx * ny * nz), ID = new Int32Array(nx * ny * nz).fill(-1), I = (i, j, k) => i + nx * (j + ny * k), act = [], hd = S8 * h * .87;
+  const mesh = P => {
+  const h = .7, S8 = 8, lo = [-58, -3, -72], hi = [58, 78, 106], dm = lo.map((v, i) => Math.ceil((hi[i] - v) / h / S8) * S8), [nx, ny, nz] = dm, F = new Float32Array(nx * ny * nz), ID = new Int32Array(nx * ny * nz).fill(-1), I = (i, j, k) => i + nx * (j + ny * k), act = [], hd = S8 * h * .87;
   for (let bk = 0; bk < nz; bk += S8) for (let bj = 0; bj < ny; bj += S8) for (let bi = 0; bi < nx; bi += S8) { const cx = lo[0] + (bi + 3.5) * h, cy = lo[1] + (bj + 3.5) * h, cz = lo[2] + (bk + 3.5) * h, ds = P.map(p => prim(p, cx, cy, cz)); let m = 1e3; ds.forEach((d, i) => { if (!P[i].sub && d < m) m = d; }); const near = Math.abs(m) < hd + 5; const L = near ? P.filter((p, i) => ds[i] < Math.max(m, 0) + hd * 1.6 + 5) : null; if (near) act.push([bi, bj, bk, L]); for (let k = 0; k < S8; k++) for (let j = 0; j < S8; j++) for (let i = 0; i < S8; i++) F[I(bi + i, bj + j, bk + k)] = near ? field(L, lo[0] + (bi + i) * h, lo[1] + (bj + j) * h, lo[2] + (bk + k) * h) : m; }
   const pos = [], nor = [], idx = [], si = [], sw = [], fx = [], oc = [], lists = []; const E = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]], v = new Float32Array(8), bi_ = Object.fromEntries(KBN.map((b, i) => [b, i]));
   for (const [bi, bj, bk, L] of act) for (let k = bk; k < Math.min(bk + S8, nz - 1); k++) for (let j = bj; j < Math.min(bj + S8, ny - 1); j++) for (let i = bi; i < Math.min(bi + S8, nx - 1); i++) {
@@ -79,9 +81,25 @@ function bodyOf(type) {        // surface nets over the melted shape, then four 
   }
   const C_ = (i, j, k) => ID[I(i, j, k)], quad = (a, b, c, d, f) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; f ? idx.push(a, b, c, a, c, d) : idx.push(a, c, b, a, d, c); };
   for (const [bi, bj, bk] of act) for (let k = Math.max(1, bk); k < bk + S8 && k < nz - 1; k++) for (let j = Math.max(1, bj); j < bj + S8 && j < ny - 1; j++) for (let i = Math.max(1, bi); i < bi + S8 && i < nx - 1; i++) { const s = F[I(i, j, k)] < 0; if (s !== F[I(i + 1, j, k)] < 0) quad(C_(i, j - 1, k - 1), C_(i, j, k - 1), C_(i, j, k), C_(i, j - 1, k), s); if (s !== F[I(i, j + 1, k)] < 0) quad(C_(i - 1, j, k - 1), C_(i - 1, j, k), C_(i, j, k), C_(i, j, k - 1), s); if (s !== F[I(i, j, k + 1)] < 0) quad(C_(i - 1, j - 1, k), C_(i, j - 1, k), C_(i, j, k), C_(i - 1, j, k), s); }
-  relax(pos, idx, si, sw);
-  const g = new THREE.BufferGeometry(), at = (n_, a, s, T = Float32Array) => g.setAttribute(n_, new THREE.BufferAttribute(new T(a), s)); at('position', pos, 3); at('normal', nor, 3); at('skinIndex', si, 4, Uint16Array); at('skinWeight', sw, 4); at('aF', fx, 2); at('aO', oc, 1); g.setIndex(idx); const inv = {}; for (const b of KBN) inv[b] = M[b].clone().invert();
-  return bodies[type] = { g, P, M, inv, D, tris: idx.length / 3 };
+  relax(pos, idx, si, sw); return { position: new Float32Array(pos), normal: new Float32Array(nor), skinIndex: new Uint16Array(si), skinWeight: new Float32Array(sw), aF: new Float32Array(fx), aO: new Float32Array(oc), index: new Uint32Array(idx) };
+  }; return Object.assign(mesh, { smin, prim, field });
+}
+const MESHER = mesher(KBN, KPAR), { smin, prim, field } = MESHER;
+function bodyOf(type) {        // surface nets over the melted shape, then four bone weights per vertex
+  if (bodies[type]) return bodies[type]; const q = kaijuPM(type); return bodyIn(type, q, MESHER(q.P));
+}
+const kaijuPM = type => { const D = KSHAPE[type], { n } = kaijuNodes(D), { P, M } = sculpt(D, n); return { D, P, M }; };
+function bodyIn(type, { D, P, M }, a) {
+  const g = new THREE.BufferGeometry(), at = (n_, s) => g.setAttribute(n_, new THREE.BufferAttribute(a[n_], s)); at('position', 3); at('normal', 3); at('skinIndex', 4); at('skinWeight', 4); at('aF', 2); at('aO', 1); g.setIndex(new THREE.BufferAttribute(a.index, 1)); const inv = {}; for (const b of KBN) inv[b] = M[b].clone().invert();
+  return bodies[type] = { g, P, M, inv, D, tris: a.index.length / 3 };
+}
+// the sculpting itself runs on a spare core while the menu is up. Where a page may not start a worker, it is done here as before
+function sculptAhead(done) {
+  let w = null; const all = Object.keys(KAIJU), L = all.filter(t => !bodies[t]), pm = {}; if (!L.length) return done([]); const give = () => { try { w?.terminate(); } catch (e) { } w = null; done(all.filter(t => !bodies[t])); };
+  try {
+    const u = URL.createObjectURL(new Blob([`const mesh=(${mesher})(${JSON.stringify(KBN)},${JSON.stringify(KPAR)});onmessage=e=>{const a=mesh(e.data.P);postMessage({t:e.data.t,a},Object.values(a).map(v=>v.buffer))}`], { type: 'text/javascript' }));
+    w = new Worker(u); w.onerror = give; w.onmessage = e => { const { t, a } = e.data; if (!bodies[t]) bodyIn(t, pm[t], a); next(); }; const next = () => { const t = L.find(t => !bodies[t] && !pm[t]); if (!t) return give(); pm[t] = kaijuPM(t); w.postMessage({ t, P: pm[t].P }); }; next();
+  } catch (e) { give(); }
 }
 // ---- materials
 const WOUND_F = 'uniform vec4 uW[10];';

@@ -27,11 +27,25 @@ function unfuse(rig, node) { const S_ = rig.fskel; if (S_) node.traverse(o => { 
 
 // (the materials are kept: let the last user of a shader go and the browser has to build it again)
 // every shader the fight will need, drawn once behind the loading screen: whole machines, loose limbs, torn plate, meat, and all of their shadows
-function warmUp() {
-  for (const q of cullers) tint(q);
-  const g = new THREE.Group(), K = fuseRig(buildKaiju(KAIJU.mawler)), M = aged(CHASSIS.warden), c = G.player?.pos || V(), add = m => { const o = new THREE.Mesh(sph(1, 6, 4), m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o); }; for (const r of [K, M]) { r.root.position.set(c.x, -400, c.z); scene.add(r.root); }
-  add(paint(0x888888, { panel: 3, metal: .35 })); add(hornMat(0x6e5a3c, 0xcdbf9c)); add(meatMat()); const st = stump(3); g.add(st); g.position.set(c.x, -400, c.z); scene.add(g); const all = [], hid = []; scene.traverse(o => { const u = o.material?.uniforms; if (u?.fc && !u.fc.value) u.fc.value = scene.fog?.color || new THREE.Color(); if (o.isMesh && !o.visible && !cullers.some(q => q.m === o || q.d === o) && !(u && Object.values(u).some(q => q.value === null))) hid.push(o); if (o.isInstancedMesh && !o.count && !(u && Object.values(u).some(q => q.value === null))) all.push(o); });
-  tidyMats(scene); renderer.compile(scene, camera); renderer.compile(cockScene, cockCam); const go = () => { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; composer.render(.016); }; try { for (const o of hid) o.visible = true; for (const o of all) o.count = 1; go(); for (const r of [K, M]) unfuse(r, r.root); go(); } catch (e) { console.warn('warm-up', e); } finally { for (const o of all) o.count = 0; for (const o of hid) o.visible = false; }
-  scene.remove(g, K.root, M.root); for (const r of [K, M]) { r.root.traverse(o => o.geometry?.dispose()); r.fskel?.dispose(); warmUp.keep.push(r.mats, r.fused.map(m => m.customDepthMaterial)); } G.camCut = true;
+// it happens in the menu, a little at a time, and the driver builds them in the background. Press Drop in early and whatever is left is done there
+let warmS = null, warmed = false; const warmT = () => composer.renderTarget1 || composer.writeBuffer;
+function warmOpen() {
+  for (const q of cullers) tint(q); const g = new THREE.Group(), K = fuseRig(buildKaiju(KAIJU.mawler)), M = aged(CHASSIS.warden), add = m => { const o = new THREE.Mesh(sph(1, 6, 4), m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o); }; for (const r of [K, M]) r.root.position.set(0, -400, 0), g.add(r.root);
+  add(paint(0x888888, { panel: 3, metal: .35 })); add(hornMat(0x6e5a3c, 0xcdbf9c)); add(meatMat()); const st = stump(3); g.add(st); g.visible = false; scene.add(g); tidyMats(scene); return warmS = { g, K, M, q: null, step: 0 };
+}
+const nulls = o => { const u = o.material?.uniforms; return !!u && Object.values(u).some(q => q.value === null); };
+function warmList(s) { const L = [], see = new Set(), take = (root, sc, cam) => root.traverse(o => { if (!o.material || !(o.isMesh || o.isPoints || o.isSprite) || Array.isArray(o.material)) return; const u = o.material.uniforms; if (u?.fc && !u.fc.value) u.fc.value = scene.fog?.color || new THREE.Color(); if (nulls(o)) return; const k = o.material.uuid + kindOf(o); if (!see.has(k)) see.add(k), L.push([o, sc, cam]); }); take(scene, scene, camera); take(cockScene, cockScene, cockCam); return L; }
+function warmSome(s, n) { const was = renderer.getRenderTarget(), on = s.g.visible; renderer.setRenderTarget(warmT()); s.g.visible = true; for (; n > 0 && s.q.length; n--) { const [o, sc, cam] = s.q.shift(), v = o.visible; o.visible = true; try { renderer.compile(o, cam, sc); } catch (e) { } o.visible = v; } s.g.visible = on; renderer.setRenderTarget(was); }
+const warmReady = () => renderer.info.programs.every(p => p.isReady());
+function warmDraw(s) {   // once round for real, off screen: shadows, loose limbs and buffers included
+  const all = [], hid = [], rs = composer.renderToScreen, cv = composer.cock.enabled, { K, M, g } = s, c = G.player?.pos || V(); g.visible = true; for (const r of [K, M]) r.root.position.set(c.x, -400, c.z); tidyMats(scene); scene.traverse(o => { if (o.isMesh && !o.visible && !cullers.some(q => q.m === o || q.d === o) && !nulls(o)) hid.push(o); if (o.isInstancedMesh && !o.count && !nulls(o)) all.push(o); });
+  const go = () => { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; composer.render(.016); }; try { composer.renderToScreen = false; composer.cock.enabled = true; for (const o of hid) o.visible = true; for (const o of all) o.count = 1; go(); for (const r of [K, M]) unfuse(r, r.root); go(); } catch (e) { console.warn('warm-up', e); } finally { for (const o of all) o.count = 0; for (const o of hid) o.visible = false; composer.renderToScreen = rs; composer.cock.enabled = cv; }
+  scene.remove(g); for (const r of [K, M]) { r.root.traverse(o => o.geometry?.dispose()); r.fskel?.dispose(); warmUp.keep.push(r.mats, r.fused.map(m => m.customDepthMaterial)); } G.camCut = true; warmS = null; warmed = true;
+}
+function warmUp() { const s = warmS || warmOpen(); s.q ||= warmList(s); warmSome(s, 1e4); warmDraw(s); }
+// one small step; returns false when there is nothing left to do
+function warmStep() {
+  if (warmed) return false; if (!bodies.mawler) return true; const s = warmS || warmOpen(); if (!s.step) { s.step = 1; return true; } if (!s.q) { s.q = warmList(s); return true; } if (s.q.length) { warmSome(s, 4); return true; }
+  if (s.n !== undefined && (warmReady() || ++s.n > 600)) { warmDraw(s); return false; } s.n ||= 0; return true;
 }
 warmUp.keep = [];

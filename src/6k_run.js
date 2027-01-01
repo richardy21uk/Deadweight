@@ -30,10 +30,3 @@ function barge(p) {
     S.metal(at, 1.4); S.boom(at, .9); (u.isK ? S.flesh : S.metal)(at, 1.2); sparks(at, 40, [3, 1.8, .7], 60); shock(at, 40, .35); dustRing(p.pos, 1.3); shakeAt(at, .6, 300); addTrauma(.5); cockpitKick(0, -1, .2, 1.8); cockSparks(12); G.stop = .06; feed('SHOULDER BARGE', true); return;
   }
 }
-// the throttle, beside the reticle: seven notches, and how fast you are really going
-function drawPace(x, T, r, p) {
-  const X = r.x - 216, Y = r.y, v = Math.hypot(p.vel.x, p.vel.z), top = p.walkV * (RUN_K[p.type] || 1.7), run = p.running || PACE.i === 6, a = x.globalAlpha; x.globalAlpha = a * (PACE.t > 0 || run ? 1 : .62);
-  for (let i = 0; i < 7; i++) { const y = Y + 40 - i * 13.5, on = i <= (p.running ? 6 : PACE.i); x.fillStyle = 'rgba(8,24,34,.6)'; x.fillRect(X, y, i === 6 ? 34 : 26, 8); if (on) { x.fillStyle = i === 6 ? HC.w : HC.a; x.fillRect(X, y, i === 6 ? 34 : 26, 8); } }
-  const y = Y + 48 - 94 * clamp(v / top, 0, 1.04); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(X - 4, y); x.lineTo(X - 13, y - 6); x.lineTo(X - 13, y + 6); x.closePath(); x.fill();
-  T(Math.round(v * 3.6), 24, X + 16, Y + 76, p.gait.run > .5 ? HC.w : '#dff4ff', 'center', 700); T('KM/H', 13, X + 16, Y + 92, '#a8d4e6', 'center'); if (PACE.t > 0) T(PACE.names[PACE.i], 17, X + 16, Y - 54, PACE.i === 6 ? HC.w : '#dff4ff', 'center', 700); x.globalAlpha = a;
-}

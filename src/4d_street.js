@@ -71,7 +71,8 @@ function buildPeople(root) {
 function seat(q, c, far) {   // put somebody on a pavement near the camera
   const ax = Math.random() < .5, a = ax ? c.z : c.x, A = ax ? ST.z : ST.x, k = clamp(A.reduce((b, o, i) => Math.abs(o.c - a) < Math.abs(A[b].c - a) ? i : b, 0) + (Math.random() * 3 | 0) - 1, 0, 11), sd = Math.random() < .5 ? 1 : -1; q.ax = ax; q.k = k; q.sd = sd; q.off = sd * rnd(A[k].hw + .8, A[k].co - 1.2); q.o0 = q.off; q.t = (ax ? c.x : c.z) + (far ? (Math.random() < .5 ? 1 : -1) * rnd(120, 235) : rnd(-235, 235)); q.dir = Math.random() < .5 ? 1 : -1; if (Math.abs(q.t) > HALF - 5) q.t = clamp(q.t, -HALF + 5, HALF - 5); q.fear = 0;
 }
-function updatePeople(dt) {
+// crowds and traffic take turns, so the work for both never lands on one frame
+let crowdT = 0, crowdN = 0; function updatePeople(dt) {
   if (!PPL.m) return; const c = G.cam.position, L = PPL.L, m = PPL.m, U_ = G.units, ph = PPL.ph.array, wet = Wx.rain > .2, um = PPL.u; let un = 0; const pn = city.panic; pn.t -= dt; let vn = 0; const cf = V(0, 0, -1).applyQuaternion(G.cam.quaternion), heavy = Math.max(Wx.rain - .7, Wx.ash * .5, 0), show = PPL.n * (1 - heavy * .5);
   for (const q of L) {
     if (q.x > 9e4) { seat(q, c, false); } const sc = road(q.ax, q.k).c, cx = q.ax ? q.t : sc + q.off, cz = q.ax ? sc + q.off : q.t; const far = Math.hypot(cx - c.x, cz - c.z); if (far > 260) { seat(q, c, true); q.x = cx; continue; }
@@ -87,7 +88,8 @@ function updatePeople(dt) {
 function nearCross(ax, t) { let d = 1e9; for (const o of ax ? ST.x : ST.z) d = Math.min(d, Math.abs(o.c - t) - o.co); return d; }     // metres to the next junction
 function carMat(c) { const p = road(c.ax, c.k).c + c.off; if (c.dead) { _q.setFromAxisAngle(_ax.set(.6, .2, .7).normalize(), c.rot || 0); _p.set(c.x, c.y, c.z); } else if (c.fix) { _q.setFromAxisAngle(_yy, c.fix[2]); _p.set(c.x, footH(c.x, c.z), c.z); } else { const f = c.ax ? (c.side > 0 ? -Math.PI / 2 : Math.PI / 2) : (c.side > 0 ? 0 : Math.PI); _q.setFromAxisAngle(_ax.set(0, 1, 0), f + (c.sl || 0)); c.x = c.ax ? c.t : p; c.z = c.ax ? p : c.t; _p.set(c.x, footH(c.x, c.z), c.z); } _s.setScalar(1.05); return _m4.compose(_p, _q, _s); }
 function placeCar(c) { if (c.dead === 2) return; city.carM[c.m].setMatrixAt(c.i, carMat(c)); }
-function updateTraffic(dt) {
+function updateTraffic(dt) { const d = Math.min(.1, updateTraffic.t = (updateTraffic.t || 0) + dt); crowdT += dt; if (++crowdN & 1) { const q = Math.min(.1, crowdT); crowdT = 0; updatePeople(q); stepHelis(dt); return; } updateTraffic.t = 0; stepTraffic(d); stepHelis(dt); }
+function stepTraffic(dt) {
   const P = G.player, foe = G.units.find(u => u !== P && !u.dead), sc = foe || P; let sir = 1e9;
   for (const c of city.carL) {
     if (c.dead === 1) { c.vy -= 30 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.rot = (c.rot || 0) + 5 * dt; if (c.y < .3) { c.y = .3; c.vy *= -.3; c.vx *= .4; c.vz *= .4; if (Math.abs(c.vy) < 2) { placeCar(c); c.dead = 2; } } placeCar(c); continue; }
@@ -100,7 +102,9 @@ function updateTraffic(dt) {
   }
   for (const m of city.carM) m.instanceMatrix.needsUpdate = true; for (const o of [city.lamps, ...city.sets]) o.m.castShadow = Q().fx > 1;
   { const b = city.beac, t = U.uTime.value * 5.2; city.ems.forEach((c, i) => { const on = !c.dead, h = c.em === 2 ? 3.2 : c.m === 5 ? 2.36 : 1.6, w = Math.sin(t + c.bk) > 0; for (let k = 0; k < 2; k++) { const lit = on && (k ? w : !w); _q.setFromAxisAngle(_ax.set(0, 1, 0), (c.ax ? -Math.PI / 2 : 0) + (c.sl || 0)); _p.set(k ? .45 : -.45, h, c.em === 2 ? -3.3 : c.m === 5 ? -1 : .2).applyQuaternion(_q); b.setMatrixAt(i * 2 + k, _m4.compose(_ww2.set(c.x + _p.x, footH(c.x, c.z) + _p.y, c.z + _p.z), _q, _s.setScalar(on ? 1 : 0))); b.setColorAt(i * 2 + k, lit ? (k && c.m === 4 || c.m === 5 ? _c.setRGB(.6, 1.6, 14) : _c.setRGB(14, .6, .4)) : _c.setRGB(.04, .04, .05)); if (lit && Math.random() < dt * 14 && Math.hypot(c.x - G.cam.position.x, c.z - G.cam.position.z) < 200) part(glowP, { x: c.x + _p.x, y: _p.y, z: c.z + _p.z }, V(), { life: .16, s: 3.4, a: .3, r: k ? .3 : 2.4, g: .3, b: k ? 2.6 : .3 }); } }); b.instanceMatrix.needsUpdate = true; b.instanceColor.needsUpdate = true; }
-  loopSet('siren', G.state === 'play' && sir < 190 ? .022 * (1 - sir / 210) + .004 : 0); updatePeople(dt);
+  loopSet('siren', G.state === 'play' && sir < 190 ? .022 * (1 - sir / 210) + .004 : 0);
+}
+function stepHelis(dt) {
   const f = G.units.find(u => u !== G.player && !u.dead) || G.player; for (const h of city.helis) { h.a += dt * .13; const fx = f ? f.pos.x : 0, fz = f ? f.pos.z : 0; h.cx = damp(h.cx || 0, fx, .4, dt); h.cz = damp(h.cz || 0, fz, .4, dt); h.g.position.set(h.cx + Math.cos(h.a) * h.r, h.h + Math.sin(h.a * 3) * 3, h.cz + Math.sin(h.a) * h.r); h.g.rotation.y = -h.a + Math.PI; h.ro.rotation.y += 24 * dt; h.co.rotation.set(0, 0, 0); _p.set(h.cx - h.g.position.x, 30 - h.h, h.cz - h.g.position.z).applyAxisAngle(_ax.set(0, 1, 0), -h.g.rotation.y).normalize(); h.co.quaternion.setFromUnitVectors(_ax.set(0, -1, 0), _p); }
 }
 const _ww2 = V();
