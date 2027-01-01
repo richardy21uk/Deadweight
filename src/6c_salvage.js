@@ -13,9 +13,9 @@ const paintOf = (sp, i) => { const p = PAINTS[i]; return p && p[1] !== null ? { 
 // arms: every machine's own gun is free on that machine, the rest are bought once and fit all three
 // name, what it does, price, group, [damage, range, rate, cool] out of five
 const ARMS = {
-  cannon: ['Autocannon', 'Steady, accurate, good at any range', 140, 'Ballistic', [3, 4, 3, 4]], gat: ['Rotary gun', 'Shreds armour plates, runs hot', 140, 'Ballistic', [3, 3, 5, 2]], shot: ['Scattergun', 'Brutal up close, staggers what it hits', 160, 'Ballistic', [5, 1, 2, 3]], howitzer: ['Howitzer', 'Lobs 155 mm shells over buildings. The blast hits everything near it', 240, 'Ballistic', [4, 5, 1, 3]],
+  cannon: ['Autocannon', 'Steady, accurate, good at any range', 140, 'Ballistic', [3, 4, 3, 5]], gat: ['Rotary gun', 'Shreds armour plates, runs hot', 140, 'Ballistic', [3, 3, 5, 2]], shot: ['Scattergun', 'The most damage of all up close, fades with distance', 160, 'Ballistic', [5, 1, 2, 3]], howitzer: ['Howitzer', 'Lobs 155 mm shells over buildings. The blast hits everything near it', 240, 'Ballistic', [4, 5, 1, 3]],
   rail: ['Coilgun', 'Slow. Goes through buildings', 220, 'Magnetic', [4, 5, 2, 1]], gauss: ['Gauss cannon', 'Hold to charge. One slug, huge knockback, hardly any heat', 320, 'Magnetic', [5, 5, 1, 5]],
-  pulse: ['Pulse laser', 'Rapid bolts of light. Hits the instant you fire', 220, 'Energy', [3, 5, 5, 1]], laser: ['Heavy laser', 'Hold the beam on one spot and it keeps getting hotter', 280, 'Energy', [4, 5, 5, 1]], ppc: ['Particle cannon', 'A ball of lightning that knocks out guns and stuns kaiju', 300, 'Energy', [4, 4, 1, 1]], flame: ['Incinerator', 'Short range. Sets kaiju and buildings alight', 200, 'Energy', [3, 1, 5, 2]]
+  pulse: ['Pulse laser', 'Rapid bolts of light. Hits the instant you fire', 220, 'Energy', [3, 5, 5, 1]], laser: ['Heavy laser', 'Hold the beam on one spot and it keeps getting hotter', 280, 'Energy', [5, 5, 5, 2]], ppc: ['Particle cannon', 'A ball of lightning that knocks out guns and stuns kaiju', 300, 'Energy', [4, 4, 1, 1]], flame: ['Incinerator', 'Short range. Sets kaiju and buildings alight', 200, 'Energy', [5, 1, 5, 2]]
 };
 const LEFTS = {
   lance: ['Plasma lance', 'Continuous cutting beam', 0, 'PLASMA LANCE', [5, 4, 5, 1]], ac: ['Light autocannon', 'Twin barrels to back up the main gun', 140, 'LIGHT AUTOCANNON', [2, 4, 4, 4]], las: ['Medium laser', 'One clean shot every second or so', 160, 'MEDIUM LASER', [3, 5, 2, 3]],
@@ -24,7 +24,7 @@ const LEFTS = {
 // name, what it does, price, HUD name, bars, seconds between volleys, heat
 const SHOS = {
   mis: ['Missile racks', 'Fourteen missiles that chase whatever you have locked', 0, 'MISSILES', [4, 5, 2, 3], 7.5, 13], mortar: ['Siege mortars', 'Four heavy shells, high and over the rooftops', 180, 'SIEGE MORTARS', [5, 4, 1, 4], 9, 9],
-  lbat: ['Laser battery', 'Eight beams in under a second. Very hot', 220, 'LASER BATTERY', [4, 5, 2, 1], 8, 24], turret: ['Auto-turret', 'Finds its own target and hoses it while you do something else', 200, 'AUTO-TURRET', [3, 3, 2, 4], 9.5, 7]
+  lbat: ['Twin beam turrets', 'Two heavy lasers track your target for two seconds. Both on one spot hit harder', 220, 'TWIN BEAMS', [5, 5, 2, 2], 8, 5], turret: ['Auto-turret', 'Finds its own target and hoses it while you do something else', 200, 'AUTO-TURRET', [3, 3, 2, 4], 9.5, 7]
 };
 const SLOTS = { gun: ARMS, left: LEFTS, sho: SHOS }, stockOf = (t, s) => s === 'gun' ? CHASSIS[t].gun : s === 'left' ? 'lance' : 'mis', MECHS = ['vanguard', 'bulwark', 'striker'];
 const ownIt = (t, s, k) => !SLOTS[s][k][2] || k === stockOf(t, s) || save.own.includes(k);

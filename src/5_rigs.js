@@ -85,6 +85,7 @@ function solveLimb(up, lo, H, T, L1, L2, pole) {
   _k.copy(H).addScaledVector(_u, a).addScaledVector(_w, h); const K = _k.clone(), E = V().copy(H).addScaledVector(_u, d); orient(up, H, K, pole); orient(lo, K, E, pole); return E;
 }
 
+const WRIST_Y = 14.4;   // how far down the forearm the wrist turns
 // ---- MECHS. Metres. A stock frame stands about 72 m to the crown.
 const CHASSIS = {
   vanguard: { name: 'VG-7 Vanguard', role: 'All-rounder', desc: '203 mm autocannon, plasma lance, chainblade. The one on the poster.', A: 0x344763, B: 0x73787b, C: 0xa3421c, glow: 0x59c8ff, core: 0xffa640, bulk: 1, speed: 21, turn: 1.5, hp: 1, gun: 'cannon', scale: 1 },
@@ -95,7 +96,7 @@ const CHASSIS = {
   goliath: { name: 'Goliath', role: 'Assault mech', A: 0x4c3d40, B: 0x636063, C: 0x8a1622, glow: 0xff2050, core: 0xff2050, bulk: 1.28, speed: 11.5, turn: .75, hp: 2.1, gun: 'rail', scale: 1.14, foe: 'mech' }
 };
 function plateTex() { const t = new THREE.DataTexture(new Float32Array(512 * 4), 512, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return { value: t }; }
-const partBones = (b) => ({ hd: ['head', 'neck', 'jaw'], ct: ['torso', 'hip', 'drL', 'drR', 'ldL', 'ldR'], la: ['uaL', 'laL', 'pdL', 'haL'], ra: ['uaR', 'laR', 'pdR', 'gun', 'haR'], ll: ['thL', 'shL', 'ftL', 'toL'], rl: ['thR', 'shR', 'ftR', 'toR'], tl: ['tl0', 'tl1', 'tl2', 'tl3', 'tl4', 'tl5', 'tl6', 'tl7', 'tl8'] });
+const partBones = (b) => ({ hd: ['head', 'neck', 'jaw'], ct: ['torso', 'hip', 'drL', 'drR', 'ldL', 'ldR'], la: ['uaL', 'laL', 'pdL', 'haL', 'fgL', 'fdL'], ra: ['uaR', 'laR', 'pdR', 'gun', 'haR', 'fgR', 'fdR'], ll: ['thL', 'shL', 'ftL', 'toL'], rl: ['thR', 'shR', 'ftR', 'toR'], tl: ['tl0', 'tl1', 'tl2', 'tl3', 'tl4', 'tl5', 'tl6', 'tl7', 'tl8'] });
 // ---- KAIJU. Skin is one displaced hull per bone; the glow lives under it.
 const KAIJU = {
   mawler: { name: 'MAWLER', role: 'Category III · brawler', skin: [.15, .185, .165], belly: [.42, .38, .3], glow: 0x20d8ff, bulk: 1, scale: 1.16, hp: 3700, speed: 19, turn: 1.05, crest: 'blade', dmg: 1.15, atk: ['bite', 'bite', 'swipe', 'swipe', 'smash', 'charge', 'grab'] },

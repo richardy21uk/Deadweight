@@ -16,7 +16,7 @@ function entrance(u) {
 function finishCam(u, f) { const mid = V().addVectors(u.pos, f.pos).multiplyScalar(.5).setY(48), base = u.tyaw, big = f.isK ? f.sc : 1; let p = null, bs = -1; for (const s of [1, -1]) for (const [a0, w] of [[1.4, 9], [1.05, 8.5], [.75, 8], [.5, 7], [2.1, 6], [.32, 5.5], [2.6, 4], [2.85, 3]]) for (const [h, k] of [[34, 0], [58, -.3], [92, -1.5]]) { const a = base + s * a0, R = 112 * big, q = V(mid.x + Math.sin(a) * R, h, mid.z + Math.cos(a) * R); if (w + k <= bs || chunkAt(q.x, q.y, q.z) >= 0 || Math.abs(q.x) > HALF || q.z > HALF || !lineClear(q, f.bone('torso', 0, 22, 0)) || !lineClear(q, u.bone('torso', 0, 22, 0))) continue; bs = w + k; p = { s, a0, h }; } if (!p) return; const s = p.s; startCine(f.isK ? 3.3 : 3, t => { const a = base + s * (p.a0 - t * .05), R = (112 - t * 9) * big; return { p: V(mid.x + Math.sin(a) * R, p.h + t * 2, mid.z + Math.cos(a) * R), l: V(mid.x, 51 * Math.sqrt(big), mid.z), f: 52 - t * 3, r: s * -.03 }; }, { bars: true }); }
 
 // ---- difficulty
-const DIFF = { rookie: { n: 'Rookie', d: 'Enemies hit softer and react slowly', dmg: .6, hp: .8, cd: 1.35, pay: .8 }, veteran: { n: 'Veteran', d: 'The intended fight', dmg: 1, hp: 1, cd: 1, pay: 1 }, ace: { n: 'Ace', d: 'Tougher, faster, better paid', dmg: 1.4, hp: 1.25, cd: .72, pay: 1.5 } };
+const DIFF = { rookie: { n: 'Rookie', d: 'Enemies hit softer and react slowly', dmg: .6, hp: .8, cd: 1.35, pay: .8 }, veteran: { n: 'Veteran', d: 'The intended fight', dmg: 1, hp: 1.14, cd: 1, pay: 1 }, ace: { n: 'Ace', d: 'Tougher, faster, better paid', dmg: 1.4, hp: 1.42, cd: .72, pay: 1.5 } };
 const dif = () => DIFF[settings.diff] || DIFF.veteran;
 
 // ---- keys: every action has a home key; players can move it
