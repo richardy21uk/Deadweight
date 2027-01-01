@@ -20,7 +20,8 @@ const MZL = { n: 24, L: [] }; {
     fragmentShader: NOISE + `varying vec2 u;varying vec4 vF;void main(){float x=abs(u.x)*2.,z=u.y,t=vF.x;float w=(.16+.75*z)*exp(-z*1.7)*1.5;float n=vn2(vec2(u.x*9.+vF.y,z*7.-t*6.+vF.y))*.65+vn2(vec2(u.x*22.,z*17.-t*12.+vF.y))*.35;float a=smoothstep(w,w*.15,x+(n-.5)*.4*(z+.2))*smoothstep(1.,.35,z+(n-.5)*.7)*smoothstep(0.,.02,z)*(1.-t);vec3 c=mix(vec3(3.2,1.1,.25),vec3(6.,4.6,2.8),smoothstep(.25,.8,a));if(vF.z>.5)c=mix(vec3(.4,1.,3.6),vec3(3.6,4.6,6.),a);gl_FragColor=vec4(c*a*vF.w,1.);}` }), MZL.n);
   MZL.m.frustumCulled = false; MZL.m.renderOrder = 6; MZL.m.count = 0; fxRoot.add(MZL.m);
 }
-function muzzle(p, d, len, wid, life = .07, blue = 0) { if (MZL.L.length >= MZL.n) MZL.L.shift(); MZL.L.push({ p: p.clone(), d: d.clone(), len, wid, life, t: 0, blue, r: rnd(50), roll: rnd(6.28), k: (settings.flashes ? 1 : .35) * clamp(p.distanceTo(G.cam.position) / 55, .4, 1) }); }
+const fromSeat = p => !outside() && p.distanceTo(G.cam.position) < 48;   // a shot going off beside your own canopy: keep the punch, lose the white-out
+function muzzle(p, d, len, wid, life = .07, blue = 0) { const seat = fromSeat(p); if (seat) { len *= .7; wid *= .5; } if (MZL.L.length >= MZL.n) MZL.L.shift(); MZL.L.push({ p: p.clone(), d: d.clone(), len, wid, life, t: 0, blue, r: rnd(50), roll: rnd(6.28), k: (settings.flashes ? 1 : .35) * clamp(p.distanceTo(G.cam.position) / 55, .4, 1) * (seat ? .5 : 1) }); }
 // electric arcs: jagged ribbons with forks, used by lightning, the railgun, the lance and wrecked reactors
 const ARCS = []; {
   const N_ = 260, idx = []; for (let i = 0; i < N_; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
