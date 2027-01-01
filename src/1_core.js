@@ -135,7 +135,7 @@ addEventListener('mousedown', e => {
   if (e.button === 0) mouse.l = true; if (e.button === 2) mouse.r = true; if (e.button === 1) { pressed.MMB = true; e.preventDefault(); } if (e.button > 2) { mouse.side = true; e.preventDefault(); }
 });
 addEventListener('mouseup', e => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; if (e.button > 2) { mouse.side = false; e.preventDefault(); } });
-addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('contextmenu', e => { if (e.target.type !== 'text') e.preventDefault(); });
 document.addEventListener('pointerlockchange', () => {
   mouse.locked = document.pointerLockElement === renderer.domElement; if (mouse.locked) mouse.free = false;
   if (!mouse.locked && G.state === 'play' && !mouse.free) { if (performance.now() - (G.lockAt || 0) < 700) mouse.free = true; else pauseGame(); }

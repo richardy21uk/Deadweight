@@ -11,7 +11,6 @@
 body{margin:0;background:#0b1015;color:#e8eef2;color-scheme:dark;font:500 17px/1.4 "Saira Condensed","Arial Narrow",sans-serif;overflow:hidden;user-select:none}
 #gl,#hud2d{position:fixed;inset:0;width:100%;height:100%;display:block}#hud2d{pointer-events:none}
 .screen{position:fixed;inset:0;overflow-y:auto;z-index:5}
-#menu{background:linear-gradient(90deg,rgba(8,12,16,.93) 0,rgba(8,12,16,.8) 34%,transparent 60%)}
 .col{width:min(520px,100%);padding:clamp(18px,4vh,44px) clamp(18px,3vw,48px)}
 h1{font-size:clamp(48px,min(7.4vw,12vh),104px);font-weight:800;line-height:.86;margin:0 0 10px;letter-spacing:-.01em;color:#f3efe6}
 h2{font-size:44px;font-weight:800;line-height:1;margin:0 0 14px}h3{font-size:18px;font-weight:700;margin:clamp(8px,1.7vh,18px) 0 5px;color:#ffb24a}
@@ -28,17 +27,15 @@ button.sel{background:#e9e4d8;color:#12181d}button.sel span{color:#46525a}
 label.s{display:grid;grid-template-columns:150px 1fr;align-items:center;min-height:40px}input[type=range]{width:100%;accent-color:#ff7a26}input[type=checkbox]{width:22px;height:22px;accent-color:#ff7a26}
 #endS{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px}#endS b{display:block;font-size:46px;font-weight:800;line-height:1;color:#ffb24a}#endS span{color:#b9c6cf}
 dl{display:grid;grid-template-columns:auto 1fr auto;gap:5px 20px;margin:0}dt{font-weight:700;color:#ffb24a}dd{margin:0}dd+dd,dd.p{color:#9fb0bb}
-@media(max-width:700px){#menu{background:rgba(8,12,16,.8)}button span{display:none}dl{gap:4px 12px;font-size:15px}.box{padding:20px}}
-@media(max-height:800px){#menu h1{font-size:clamp(44px,9.5vh,72px);margin-bottom:4px}#menu h3{margin:7px 0 3px;font-size:16px}#menu button span{font-size:13px}#menu button{padding:6px 10px;min-height:36px}#menu .links button{min-height:38px}#menu .go{padding:12px 20px;margin-top:10px;font-size:26px}.col{padding-top:14px;padding-bottom:8px}}
+@media(max-width:700px){dl{gap:4px 12px;font-size:15px}.box{padding:20px}}
 button:disabled{opacity:.45;cursor:default}button em{font-style:normal;font-size:15px;font-weight:700;color:#ffb24a;margin-top:auto}
 .box.wide{width:min(980px,100%)}.cash{display:flex;justify-content:space-between;align-items:baseline;gap:16px}.cash b{font-size:28px;font-weight:800;color:#ffb24a}
 .pips{display:flex;gap:4px;margin:4px 0 2px}.pips i{height:7px;flex:1;background:#0b1015}.pips i.on{background:#ff7a26}.sw{display:flex;height:26px}.sw i{flex:1}.sw i:first-child{flex:2}
-.net{display:grid;grid-template-columns:1fr 1fr;gap:4px}input[type=text]{font:inherit;font-size:18px;min-height:44px;padding:8px 12px;border:0;border-radius:2px;background:#0b1015;color:#fff}input[type=text]:focus-visible{outline:3px solid #fff}.hot{background:#ff7a26;color:#160a02;justify-content:center}.hot:hover{background:#ff9550}#netMsg{min-height:26px;margin-top:8px;color:#ffb24a}#modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+.net{display:grid;grid-template-columns:1fr 1fr;gap:4px}input[type=text]{font:inherit;font-size:18px;min-height:44px;padding:8px 12px;border:0;border-radius:2px;background:#0b1015;color:#fff}input[type=text]:focus-visible{outline:3px solid #fff}.hot{background:#ff7a26;color:#160a02;justify-content:center}.hot:hover{background:#ff9550}#netMsg{min-height:26px;margin-top:8px;color:#ffb24a}
 .two2{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}.two2 h2{margin-bottom:0}.binds{display:grid;grid-template-columns:1fr 1fr;gap:3px}.binds button{flex-direction:row;justify-content:space-between;align-items:center;min-height:36px;padding:5px 10px}.binds b{color:#ffb24a;font-size:16px}@media(max-width:800px){.two2{grid-template-columns:1fr}}
 select{font:inherit;font-weight:700;color:#e8eef2;background:#0b1015;border:0;border-radius:2px;min-height:36px;padding:4px 8px;flex:1}select:focus-visible{outline:3px solid #fff}.pick{display:flex;align-items:center;gap:10px;background:rgba(38,50,60,.82);padding:3px 4px 3px 12px;border-radius:2px}
 #report{grid-column:1/-1;border-top:1px solid #33424d;padding-top:12px;color:#b9c6cf;font-size:18px}#report b{display:inline!important;font-size:18px!important;color:#f3efe6!important}
-#go{position:sticky;bottom:8px;z-index:2}
-#diffs span{display:none}#diffs em{font-style:normal;font-size:14px;opacity:.75}#diffs button{align-items:center}
+#diffs em{font-size:14px;opacity:.75;color:inherit}
 #hang{overflow:hidden}#hgView{position:absolute;inset:0;cursor:grab;touch-action:none}#hgView:active{cursor:grabbing}#hgPanel{position:absolute;left:0;top:0;bottom:0;width:min(500px,100%);padding:clamp(14px,2.6vh,28px) 28px;display:flex;flex-direction:column;gap:8px;background:rgba(10,14,18,.86)}#hgPanel h2{margin:0}#hgPanel>p{margin:-4px 0 4px}#hgSets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#hgSets button{padding:7px 10px;text-align:left}#hgSets b{display:block;font-size:16px}#hgSets span{display:block;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hgBack{align-self:center;background:none;padding:6px 12px}#hgSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}#hgSlots button,#hgMechs button{padding:8px 9px}#hgSlots b{font-size:16px}#hgSlots span{font-size:13px}#hgSlots span,#hgMechs span{display:block}
 #hgList{flex:1;min-height:90px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a4c5a transparent}#hgList h3{margin:10px 0 4px}#hgList h3:first-child{margin-top:0}.hgr{display:grid;grid-template-columns:1fr 1fr;gap:4px}.hgr.one{grid-template-columns:1fr}.hgr button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;padding:9px 12px}.hgr em{margin:0}.hgr button.sel em{color:#8a3a06}.hgr span{display:block;grid-column:1/-1}.hgr .pips,.hgr .sw{grid-column:1/-1}.hgr .sw{height:16px;margin-top:4px}
 #hgInfo{background:#0b1015;padding:12px 16px 14px;border-radius:2px}#hgInfo h4{margin:0;font-size:26px;font-weight:800;line-height:1.05}#hgInfo p{margin:2px 0 8px}#hgInfo .hot{width:100%;margin-top:10px;font-weight:800;font-size:19px;align-items:center}.bars{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 12px;align-items:center;font-size:15px;color:#b9c6cf}.bars i{height:8px;background:linear-gradient(90deg,#ff7a26 var(--v),#25323c var(--v))}#hgRange{align-items:center;font-weight:700}#hgGo{margin:0;padding:14px 20px;font-size:26px}
@@ -46,23 +43,79 @@ select{font:inherit;font-weight:700;color:#e8eef2;background:#0b1015;border:0;bo
 #refit .box{padding:34px 40px}#refitN b{color:#fff}#refitN{font-size:20px}#refitC{gap:8px}#refitC button{min-height:210px;padding:18px 20px 22px;gap:8px;border-top:4px solid #ff7a26;transition:transform .12s,background .12s}#refitC button:hover{transform:translateY(-4px)}#refitC i{font-style:normal;font-weight:800;font-size:18px;color:#ffb24a}#refitC b{font-size:27px;margin-top:auto}#refitC span{font-size:18px;color:#c4d0d8}#refitH{margin-top:16px}#refitH b{color:#ffb24a;font-weight:600}
 @media(prefers-reduced-motion:reduce){#refitC button{transition:none}}@media(max-width:700px){#refitC{grid-template-columns:1fr}#refitC button{min-height:0}#refitC span{display:block}}
 .endhead{display:flex;gap:22px;align-items:center;margin-bottom:18px}.endhead h2{margin:0}.endhead p{margin:4px 0 0}#endR{font-size:92px;font-weight:800;line-height:.8;color:#ffb24a;min-width:64px;text-align:center}#end .box{max-height:94vh;overflow-y:auto}
+
+/* ---- menu */
+#menu{background:linear-gradient(90deg,rgba(7,11,15,.95) 0,rgba(7,11,15,.84) 32%,rgba(7,11,15,0) 62%)}#menu .col{width:min(560px,100%);min-height:100%;display:flex;flex-direction:column;justify-content:center;padding-left:clamp(20px,4vw,72px)}
+.lead{font-size:19px;color:#c9d4db}.note{font-size:16px;margin:6px 0 0}#menu h2{font-size:clamp(40px,7.4vh,64px);margin:0 0 4px;color:#f3efe6}
+#modes{display:flex;flex-direction:column;margin:clamp(14px,3.4vh,34px) 0 clamp(12px,2.6vh,26px)}#modes button{background:none;padding:clamp(6px,1.25vh,12px) 0 clamp(6px,1.25vh,12px) 20px;border-left:4px solid #3a4954;border-radius:0;gap:0}#modes b{font-size:clamp(28px,4.9vh,42px);font-weight:800;line-height:1.02}#modes span{font-size:17px;color:#aebcc6}#modes button:hover,#modes button:focus-visible{border-color:#ff7a26;background:linear-gradient(90deg,rgba(255,122,38,.2),transparent 80%);outline:0}#modes button:hover b,#modes button:focus-visible b{color:#fff}
+.links{gap:6px}.links button,.stack button,.second,.back,.fs,#mcH,#netStop{font-weight:700;font-size:18px;align-items:center;justify-content:center;text-align:center}
+.back{background:none;padding:4px 14px 4px 0;min-height:40px;display:inline-flex;flex-direction:row;color:#c9d4db}.back::before{content:"";width:10px;height:10px;border:solid #ff7a26;border-width:0 0 3px 3px;transform:rotate(45deg);margin:0 10px 0 4px}.back:hover{background:none;color:#fff}
+.seg button{align-items:center;justify-content:center;text-align:center}.seg button span{display:none}
+.list{display:flex;flex-direction:column;gap:4px}.list button{display:grid;grid-template-columns:minmax(0,10.5em) 1fr;align-items:center;gap:12px;padding:9px 14px}.list span{font-size:16px}
+.gap{margin-top:4px}.go{text-align:center}.second{width:100%;margin-top:6px}.pick{min-height:44px}
+.panel{background:rgba(24,33,41,.88);padding:16px 18px 18px;border-radius:3px;margin-top:8px}.panel h3{margin:0;font-size:22px;color:#f3efe6}.panel .go{margin-top:10px;padding:14px;font-size:24px}.panel .join{margin-top:10px}
+.join{display:grid;grid-template-columns:1fr 130px;gap:6px;margin:0}.join .hot,.invite .hot{align-items:center}.join input{font-size:22px;font-weight:700}
+.field{display:block;margin-top:14px}.field span{display:block;font-weight:700;color:#ffb24a;margin-bottom:5px;font-size:18px}.field input{width:100%;font-size:22px;font-weight:700}
+input[type=text]{user-select:text;box-shadow:inset 0 0 0 1px #40505c}input::placeholder{color:#7d8d98;font-weight:500}
+.busy{display:flex;align-items:center;gap:16px;min-height:88px;font-size:20px}.busy b{flex:1}.spin{width:28px;height:28px;border:4px solid #3a4954;border-top-color:#ff7a26;border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+#netMsg{font-size:18px;font-weight:700}.warn{background:rgba(24,33,41,.92);border-left:4px solid #ffb24a;padding:14px 18px;margin-top:16px}.warn b{font-size:20px}.warn p{margin:4px 0 0}
+.invite{display:flex;gap:10px;align-items:center;justify-content:space-between;background:rgba(24,33,41,.9);padding:10px 10px 10px 16px;border-radius:3px;margin-top:10px}.invite span{display:block;font-size:15px;color:#aebcc6;line-height:1.1}.invite b{font-size:28px;font-weight:800;line-height:1.1;user-select:text}.invite .hot{min-width:130px;padding:12px 16px}.invite .hot b{font-size:20px;color:#160a02}
+.pilots{display:flex;flex-direction:column;gap:4px}.pl{display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;gap:0 12px;align-items:center;background:rgba(38,50,60,.86);min-height:50px;padding-right:14px;border-radius:2px;overflow:hidden}.pl>i{align-self:stretch}.pl b{font-size:20px;font-weight:700;line-height:1.1;display:block}.pl span{font-size:15px;color:#aebcc6;line-height:1.15}.pl em{font-style:normal;font-weight:700;font-size:17px;color:#aebcc6;text-align:right}.pl em.ok{color:#8fe08a}.pl em.win{color:#ffb24a}.pl.none{background:rgba(20,28,35,.62);color:#8d9da8;padding-left:20px;grid-template-columns:1fr;font-size:17px}.pl button{min-height:34px;padding:4px 12px;font-size:16px}
+#mechCard{position:absolute;right:clamp(16px,2.6vw,44px);bottom:clamp(16px,3.4vh,36px);width:330px;background:rgba(10,15,20,.84);padding:10px 14px 14px;border-radius:3px}.who{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;text-align:center}.who button{font-size:38px;line-height:.6;align-items:center;justify-content:center;background:none;padding:0 0 8px}.who button:hover{color:#ff9550}.who b{display:block;font-size:27px;font-weight:800;line-height:1.05}.who span{color:#ffb24a;font-weight:700}#mcD,#mcW{font-size:16px;line-height:1.25;margin:4px 0 0;text-align:center}#mcW{color:#8fa0ab}#mcH{width:100%;margin-top:10px}
+.foot{position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,#0a0f14 9px);z-index:2}.foot .go{margin-top:0!important}.foot .note{margin:0 0 7px}.duo{display:grid;grid-template-columns:auto 1fr;gap:6px}.duo #lbLeave{align-items:center;justify-content:center;font-weight:700;font-size:18px;padding:0 20px}.pl button{background:#4a5c69;font-weight:700}.pl button:hover{background:#8a3322}
+#vSetup.duel .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#vSetup.duel .list button{display:flex;text-align:center;justify-content:center}#vSetup.duel .list span{display:none!important}
+.fs{position:absolute;top:clamp(14px,3vh,30px);right:clamp(16px,2.6vw,44px);background:rgba(10,15,20,.72);padding:8px 18px}
+#busy,#toast{position:fixed;left:50%;transform:translateX(-50%);z-index:8;background:#0b1015;color:#fff;font-weight:700;font-size:19px;padding:10px 22px;border-radius:3px;max-width:92vw}#busy{top:18px}#toast{bottom:26px;background:#e9e4d8;color:#12181d}
+.stack{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.stack #quitB{grid-column:1/-1}#pause .box{width:min(520px,100%);max-height:96vh;overflow-y:auto}#pause .go{margin-top:16px;position:static}#pause .invite{margin:8px 0 0;background:#0b1015}
+.ld b{display:block;font-size:44px;font-weight:800;color:#f3efe6}.ld span{display:block;font-size:20px;font-weight:500;color:#b9c6cf;margin-top:6px}#loading .ld{text-align:center;padding:24px}
+@media(max-height:800px){#menu h1{font-size:clamp(44px,11vh,84px)}#menu .pl{min-height:44px}#menu .go{padding:11px 20px;margin-top:10px;font-size:25px}#menu .panel{padding:12px 16px 14px}#menu h2{font-size:clamp(34px,6.6vh,52px)}#menu .seg button{min-height:38px;padding:5px 8px}#menu .pick{min-height:40px}#menu .back{min-height:32px}#menu #modes button,#menu .list button{min-height:0}.lead{font-size:17px}}
+@media(max-width:940px){#menu{background:rgba(7,11,15,.66)}#menu .col{min-height:0;width:min(640px,100%);margin:auto;padding:54px 20px 14px}#mechCard{position:static;width:min(600px,calc(100% - 40px));margin:0 auto 20px}#menu button span{display:block}.seg button span{display:none!important}}
+@media(max-width:520px){.list button{grid-template-columns:1fr;gap:0}#foes{grid-template-columns:1fr 1fr}.stack{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas><canvas id="hud2d"></canvas>
-<div id="menu" class="screen" hidden><div class="col">
-  <h1>Deadweight</h1><p>Seventy-five metres of steel, one pilot, and a city in the way.</p>
-  <h3>Mode</h3><div id="modes" class="row"></div>
-  <div id="foeRow"><h3>Opponent</h3><div id="foes" class="row"></div></div>
-  <h3>Difficulty</h3><div id="diffs" class="row"></div>
-  <h3>City</h3><div id="maps" class="row"></div>
-  <div class="net" style="margin-top:4px"><label class="pick">Time<select id="s_time"></select></label><label class="pick">Weather<select id="s_weather"></select></label></div>
-  <h3>Mech</h3><div id="mechs" class="row"></div>
-  <button id="go" class="go">Choose loadout</button>
-  <div id="netRow" hidden><h3>Online</h3><div class="net"><input id="netName" type="text" maxlength="14" placeholder="Your name" aria-label="Your name"><button id="hostGo" class="hot"><b>Host a match</b></button><input id="netCode" type="text" maxlength="60" placeholder="dw-ab12cd" aria-label="Match code"><button id="joinGo" class="hot"><b>Join</b></button></div><p id="netMsg" role="status"></p></div>
-  <div class="links"><button data-shop>Hangar</button><button data-help>Controls</button><button data-settings>Settings</button></div>
-</div></div>
-<div id="pause" class="screen mid" hidden><div class="box"><h2>Paused</h2><div id="linkBox" class="net" hidden><input id="linkT" type="text" readonly aria-label="Join link"><button id="copyLink" class="hot"><b>Copy join link</b></button></div><div class="links"><button id="resume">Resume</button><button data-help>Controls</button><button data-settings>Settings</button><button data-menu>Quit to menu</button></div></div></div>
+<div id="menu" class="screen" hidden>
+ <div class="col">
+  <section id="vHome">
+   <h1>Deadweight</h1><p class="lead">Seventy-five metres of steel, one pilot, and a city in the way.</p>
+   <nav id="modes" aria-label="Main menu"></nav>
+   <div class="links"><button data-help>Controls</button><button data-settings>Settings</button></div>
+  </section>
+  <section id="vSetup" hidden>
+   <button class="back" data-back>Back</button><h2 id="suT"></h2><p id="suD" class="lead"></p>
+   <div id="foeRow"><h3>Opponent</h3><div id="foes" class="row seg"></div></div>
+   <div id="diffRow"><h3>Difficulty</h3><div id="diffs" class="row seg"></div><p id="diffD" class="note"></p></div>
+   <h3>City</h3><div id="maps" class="list"></div>
+   <div class="net gap"><label class="pick">Time<select id="s_time"></select></label><label class="pick">Weather<select id="s_weather"></select></label></div>
+   <div class="foot"><button id="go" class="go">Drop in</button></div>
+  </section>
+  <section id="vOnline" hidden>
+   <button class="back" data-back>Back</button><h2>Online</h2><p class="lead">You and up to three friends, every mech for itself.</p>
+   <div id="netOff" class="warn" hidden><b>Online doesn't work inside Claude</b><p>Claude blocks games from connecting to other players. Open your own copy of the game, from your web page or the downloaded file, and this page will work there.</p></div>
+   <div id="netOn"><label class="field"><span>Your pilot name</span><input id="netName" type="text" maxlength="14" autocomplete="off" spellcheck="false"></label>
+   <div id="netPick"><div class="panel"><h3>Play with friends</h3><p>Open a lobby, then send your friends the link.</p><button id="hostGo" class="go">Create a match</button></div>
+   <div class="panel"><h3>Got a link or a code?</h3><form id="joinF" class="join"><input id="netCode" type="text" maxlength="200" placeholder="dw-ab12cd" aria-label="Match link or code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="joinGo" class="hot" type="submit"><b>Join</b></button></form></div></div>
+   <div id="netBusy" class="panel busy" hidden><i class="spin"></i><b id="netBusyT"></b><button id="netStop">Cancel</button></div></div>
+   <p id="netMsg" role="status"></p>
+  </section>
+  <section id="vLobby" hidden>
+   <h2 id="lbT"></h2>
+   <div class="invite"><div><span id="lbInv">Invite code</span><b id="lbCode"></b></div><button id="lbCopy" class="hot"><b>Copy link</b></button></div>
+   <h3 id="lbP">Pilots</h3><div id="lbList" class="pilots"></div>
+   <div id="lbHost"><h3>City</h3><div id="lbMaps" class="row seg"></div><div class="net gap"><label class="pick">Time<select id="lbTime"></select></label><label class="pick">Weather<select id="lbWeather"></select></label></div><label class="pick gap">Play to<select id="lbGoal"></select></label></div>
+   <p id="lbInfo" class="note"></p>
+   <div class="foot"><p id="lbSay" class="note" role="status"></p><div class="duo"><button id="lbLeave"></button><button id="lbGo" class="go"></button></div></div>
+  </section>
+ </div>
+ <div id="mechCard" role="group" aria-label="Your mech"><div class="who"><button id="mcP" aria-label="Previous mech">&#8249;</button><div><b id="mcN"></b><span id="mcR"></span></div><button id="mcX" aria-label="Next mech">&#8250;</button></div><p id="mcD"></p><p id="mcW"></p><button id="mcH">Hangar and loadout</button></div>
+ <button id="fsM" class="fs" data-fs>Fullscreen</button>
+</div>
+<div id="busy" role="status" hidden></div><div id="toast" role="status" hidden></div>
+<div id="pause" class="screen mid" hidden><div class="box"><h2 id="paT">Paused</h2>
+ <div id="linkBox" hidden><p>The fight carries on while this is open.</p><div id="paList" class="pilots"></div><div class="invite"><div><span>Invite code</span><b id="paCode"></b></div><button id="copyLink" class="hot"><b>Copy link</b></button></div><input id="linkT" type="text" readonly hidden></div>
+ <button id="resume" class="go">Resume</button><div class="stack"><button data-help>Controls</button><button data-settings>Settings</button><button data-fs>Fullscreen</button><button id="toLobby" hidden>End match, back to lobby</button><button id="quitB" data-menu>Quit to menu</button></div></div></div>
 <div id="refit" class="screen mid" style="z-index:6" hidden><div class="box wide"><h2 id="refitT"></h2><p id="refitN"></p><h3>Choose one refit. It lasts until you die or win</h3><div id="refitC" class="row"></div><p id="refitH"></p><button id="refitGo" class="go">Drop back in</button><div class="links"><button id="refitS"></button></div></div></div>
 <div id="end" class="screen mid" hidden><div class="box"><div class="endhead"><b id="endR" hidden></b><div><h2 id="endT"></h2><p id="endN"></p></div></div><div id="endS"></div><div class="links"><button id="onward" class="hot" hidden>Fight on</button><button id="again">Drop in again</button><button id="reArm">Change loadout</button><button data-menu>Main menu</button></div></div></div>
 <div id="settings" class="screen mid" style="z-index:7" hidden><div class="box wide"><div class="two2"><div><h2>Settings</h2><h3>Graphics</h3><div id="quals" class="row f"></div><h3>Steering</h3><div id="steers" class="row two"></div><h3>Feel and sound</h3>
@@ -73,13 +126,13 @@ select{font:inherit;font-weight:700;color:#e8eef2;background:#0b1015;border:0;bo
   <dt>W A S D</dt><dd>Walk</dd><dd>Left stick</dd><dt>Mouse</dt><dd>Aim. The torso swings round after it</dd><dd>Right stick</dd><dt>Left click</dt><dd>Main gun. Hold it for the gauss cannon and lasers</dd><dd>RT</dd><dt>Right click</dt><dd>Left arm: lance, laser, autocannon, shield or hook</dd><dd>LT</dd><dt>F</dt><dd>Rocket punch: leap up, then drive the fist down. While it recharges: jab, cross, uppercut, hold for a haymaker</dd><dd>RB</dd><dt>X</dt><dd>Block (or a mouse side button). Raise it as the ring closes to parry</dd><dd>LB</dd><dt>G</dt><dd>Grapple, then F slams, G throws, E rips an arm off. Also grabs girders</dd><dd>D-pad left or right</dd><dt>E</dt><dd>Chainblade: cuts a building through</dd><dd>X</dd><dt>Q</dt><dd>Shoulder weapon: missiles, mortars, lasers or turret</dd><dd>D-pad down</dd><dt>R</dt><dd>Core cannon, once charged by dealing damage</dd><dd>R3</dd><dt>Shift</dt><dd>Tap: thruster dash. Hold with W: run</dd><dd>B</dd><dt>Wheel</dt><dd>Set your pace, from a creep to a run</dd><dd>Stick</dd><dt>Space</dt><dd>Jump jets. Land on things</dd><dd>A</dd><dt>C</dt><dd>Flush coolant</dd><dd>D-pad up</dd><dt>Tab</dt><dd>Next target</dd><dd>Y</dd><dt>Z / V</dt><dd>Zoom / outside view</dd><dd>L3 / Back</dd><dt>Esc</dt><dd>Pause</dd><dd>Start</dd><dt>1 2 3</dt><dd>Pick a refit between waves</dd></dl>
   <div class="links"><button id="closeH">Done</button></div></div></div>
 <div id="hang" class="screen" hidden><div id="hgView"></div><div id="hgPanel"><div class="cash"><h2 id="hgT"></h2><b id="hgCash"></b></div><p id="hgSub"></p><div id="hgMechs" class="row"></div><div id="hgSets"></div><div id="hgSlots"></div><div id="hgList"></div><div id="hgInfo"></div><button id="hgRange">Try it on the range</button><button id="hgGo" class="go">Done</button><button id="hgBack" hidden>Back to menu</button></div></div>
-<div id="loading" class="screen">Building the city…</div>
+<div id="loading" class="screen"><div class="ld"><b>Deadweight</b><span>Building the city…</span></div></div>
 <script>
 // if the engine cannot start, say why instead of sitting on the loading screen
 (function(){var say=function(m){if(window.__ready)return;var l=document.getElementById('loading');l.hidden=false;l.style.padding='24px';l.style.textAlign='center';l.textContent=m;window.__fail=1;},t=document.createElement('canvas');
 if(!t.getContext('webgl2'))say('Deadweight needs WebGL 2. Turn on hardware acceleration in your browser settings, then reload.');
 addEventListener('error',function(e){if(window.__fail)return;if(e.target&&e.target.tagName==='SCRIPT')say('The 3D engine did not download. Check your connection, then reload.');else if(!window.__ready&&e.message)say('Deadweight could not start: '+e.message);},true);
-setTimeout(function(){if(!window.__ready&&!window.__fail)document.getElementById('loading').textContent='Still building. A slow connection can take a minute…';},20000);
+setTimeout(function(){if(!window.__ready&&!window.__fail)document.querySelector('#loading span').textContent='Still building. A slow connection can take a minute…';},20000);
 addEventListener('DOMContentLoaded',function(){document.getElementById('gl').addEventListener('webglcontextlost',function(e){e.preventDefault();window.__ready=false;say('The graphics driver reset. Reload the page to carry on. Your salvage is saved.');});});})();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
