@@ -44,7 +44,7 @@ function clearRoom(S, spill) { if (S.kits) { let n = 0; for (const q of S.kits) 
 function buildSouls(root, g) {
   inside.hiM = null; inside.root = root; const n = 260, ph = inside.ph = instA(g, n, 2, 'aPh'), m = inside.m = new THREE.InstancedMesh(g, pplMat, n); m.frustumCulled = false; m.castShadow = Q().fx > 1; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(m); void ph;
 }
-const shirt = () => new THREE.Color().setHSL(Math.random(), rnd(.1, .6), rnd(.15, .6));
+const shirt = () => cloth();
 function addSoul(S, f) { const r = Math.random(); inside.L.push({ S, i: S.i, f, x: S.c.x + rnd(-3, 3), y: S.c.y - 4 + f * 4 + .57, z: S.c.z + rnd(-3, 3), yw: rnd(6), st: r < .5 ? 'run' : r < .8 ? 'hide' : 'look', tx: 0, tz: 0, t: rnd(.2, 1), ph: rnd(6), c: shirt(), life: rnd(25, 45), sp: rnd(4, 6.5), tilt: 0, vx: 0, vy: 0, vz: 0 }); }
 // throw somebody: used for blasts, both indoors and out
 function throwSoul(x, y, z, vx, vy, vz, c) { if (inside.L.length > 250) return; inside.L.push({ S: null, x, y, z, yw: rnd(6), st: 'fall', y0: y, vx, vy, vz, ph: rnd(6), c: c || shirt(), tilt: 0, w: rnd(3, 9) * (Math.random() < .5 ? -1 : 1), life: 30, t: 0, sp: rnd(4, 6.5) }); }

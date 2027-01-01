@@ -19,11 +19,8 @@ function defend(u, part_, dmg, p, dir, src, kind) {
 }
 
 Object.assign(Unit.prototype, {
-  knock(d = 1, dir = null, sp = 0) { if (this.dead || this.kd || this.remote || this === G.player) return; this.act = null; this.charging = false; this.block = 0; this.stag = 0; this.pin = 0; this.kd = { t: 0, d, a: 0, hit: false }; if (dir) { this.grounded = false; this.vy = 15; this.vel.set(dir.x * sp, 0, dir.z * sp); this.kd.air = true; this.mass = 9; } },
-  kdTick(dt) {
-    const k = this.kd; k.t += dt; if (!k.hit) { k.a = Math.min(1.4, 1.4 * Math.pow(k.t / .72, 2)); if (k.air) { this.charging = true; blast(this.chest(), 15 * this.sc, 1100 * dt, V(this.vel.x, 0, this.vel.z).normalize(), 1.6); } else this.vel.multiplyScalar(Math.exp(-1.6 * dt)); if (k.t > .72 && this.grounded) { k.hit = true; k.h = k.t; this.charging = false; this.mass = 0; S.boom(this.pos, 1.3); S.crash(this.chest(), 1.4); shakeAt(this.pos, .8, 320); for (const h of this.hits) { blast(h.w, h.r + 5, 300, null, 1.3); if (Math.random() < .6) { dustRing(V(h.w.x, 1, h.w.z), .9); crushStreet(h.w, 9); } } decal(this.chest().x, this.chest().z, 46); this.shedPlates(k.air ? 16 : 8, null); if (k.air) hurtUnit(this, 'ct', 130, this.chest(), V(0, -1, 0), G.player, 'slam'); } }
-    else { this.vel.multiplyScalar(Math.exp(-6 * dt)); const q = k.t - k.h; if (q > 1.5) k.a = 1.4 * (1 - smooth((q - 1.5) / 1.1)); if (q > 2.6) { this.kd = null; this.poise = 0; this.stag = 0; this.gait.reset(); if (this.isK && Math.random() < .6) this.start('roar'); } }
-  },
+  knock(d, dir, sp) { fallKnock(this, d, dir, sp); },
+  kdTick(dt) { fallTick(this, dt); },
   combat(dt) { this.pin = Math.max(0, (this.pin || 0) - dt); this.inv = Math.max(0, (this.inv || 0) - dt); if (this !== G.player && !this.remote) this.block = Math.max(0, (this.block || 0) - dt); this.blockLock = Math.max(0, (this.blockLock || 0) - dt); }
 });
 

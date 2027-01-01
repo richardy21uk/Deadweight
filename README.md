@@ -48,6 +48,8 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `6l_rocket.js` | Rocket punch, momentum steering, people hitting the canopy |
 | `6m_weapons.js` | Gauss, howitzer, lasers, particle cannon, left-arm guns, shoulder weapons |
 | `6n_hangar.js` | The three hangars, loadouts, shop panel, weapons range |
+| `6p_fall.js` | Knockdowns, getting up, collapses, flinches and idle gestures |
+| `4g_clouds.js` | Ray-marched clouds, far mountains and the far-shore city |
 | `6o_fuse.js` | Draws each machine as a few merged skins, and builds every shader before the fight |
 | `7_cockpit.js`, `7c_net.js` | Cockpit and HUD, online play |
 | `8_game.js` | Modes, waves, main loop |
