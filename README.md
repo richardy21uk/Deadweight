@@ -19,7 +19,8 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `0_head.html` | Page, menus and styles |
 | `1_core.js` | Settings, renderer, input |
 | `1b_post.js` | Ambient shading, reflections, light shafts, mist, motion blur |
-| `2_audio.js`, `2b_sound.js`, `2c_guns.js` | Synthesised sound, music, announcer, guns and weather |
+| `2_audio.js`, `2b_sound.js`, `2c_guns.js` | Synthesised sound, music, guns and weather |
+| `2e_cabin.js` | The cockpit voice: what each mech's computer says, and when |
 | `2d_voices.js` | Kaiju voices, wet sounds, machinery, city ambience |
 | `3_fx.js`, `3b_blast.js` | Particles, debris, beams, fireballs, arcs, shockwaves |
 | `4a_plan.js` | City plans: street layout, what stands on each block, landmarks, exploding tanks, the big wheel |
@@ -57,4 +58,4 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `7d_menu.js` | Main menu, match setup, online lobby, keyboard and gamepad navigation |
 | `8_game.js` | Modes, waves, main loop |
 
-Announcer clips go in `voice/` as mp3 files. `announcer-lines.json` lists the lines still to record: the key is the file name, so `kaiju-down` becomes `voice/kaiju-down.mp3`. Run the build afterwards.
+Cockpit voice clips live in `voice/` as `<mech>_<line>.ogg`, one set per mech. The words are in the table at the top of `src/2e_cabin.js`. They were recorded with Kokoro TTS (Apache-2.0). Run the build after changing any.
