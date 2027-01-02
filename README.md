@@ -20,6 +20,7 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `1_core.js` | Settings, renderer, input |
 | `1b_post.js` | Ambient shading, reflections, light shafts, mist, motion blur |
 | `2_audio.js`, `2b_sound.js`, `2c_guns.js` | Synthesised sound, music, guns and weather |
+| `2f_bank.js`, `6s_mix.js` | Recorded effects, roars and music: loading, playback and which clip goes with what |
 | `2e_cabin.js` | The cockpit voice: what each mech's computer says, and when |
 | `2d_voices.js` | Kaiju voices, wet sounds, machinery, city ambience |
 | `3_fx.js`, `3b_blast.js` | Particles, debris, beams, fireballs, arcs, shockwaves |
@@ -58,4 +59,8 @@ Players find each other with PeerJS. The relay for networks that block direct co
 | `7d_menu.js` | Main menu, match setup, online lobby, keyboard and gamepad navigation |
 | `8_game.js` | Modes, waves, main loop |
 
-Cockpit voice clips live in `voice/` as `<mech>_<line>.ogg`, one set per mech. The words are in the table at the top of `src/2e_cabin.js`. They were recorded with Kokoro TTS (Apache-2.0). Run the build after changing any.
+Cockpit voice clips live in `voice/` as `<mech>_<line>.ogg`, one set per mech. The words are in the table at the top of `src/2e_cabin.js`. They were recorded with Kokoro TTS (Apache-2.0).
+
+Sound effects, roars and music live in `bank/`. They are synthesised by the scripts in `tools/audio` (`make.py`, `music.py`, `battle.py`). `4i_bay.js` is the bay, `5b_joint.js` the mech shoulders, `6q_lock.js` target lock and look-around, `6r_path.js` how enemies find their way.
+
+ Run the build after changing any.

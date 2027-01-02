@@ -2,9 +2,9 @@
 // pistons really span two bones; fingers curl one by one; louvres, flaps and fans answer to heat
 const _la = V(), _lb = V(), _ld = V(), _lq = new THREE.Quaternion(), _ls = V(), _lm = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _zero = new THREE.Matrix4().makeScale(0, 0, 0), _lp = V(), _qi = new THREE.Quaternion();
 // shut length of each ram, in the order they are made, measured over every move the machine has
-const RAM = { vanguard: [9.9, 7.4, 7.5, 7.5, 9.9, 7.2, 7.5, 7.5, 10.0, 7.3, 10.3, 7.1, 4.2], warden: [10.9, 8.2, 9.2, 7.2, 10.9, 8.5, 9.2, 7.2, 10.5, 10.1, 10.5, 6.2, 5.9], jackal: [10.4, 9.6, 6.2, 7.6, 10.4, 9.1, 6.1, 7.6, 8.5, 8.0, 7.1, 5.4, 4.4], goliath: [8.6, 9.7, 8.1, 6.6, 8.6, 10.0, 8.2, 6.6, 9.2, 9.6, 9.8, 7.7, 5.2], bulwark: [7.3, 5.5, 6.2, 6.6, 7.3, 6.2, 6.4, 6.6, 9.5, 6.6, 9.4, 8.7, 6.4], striker: [11.4, 8.5, 7.7, 7.9, 11.4, 8.6, 8.0, 7.9, 10.2, 8.6, 11.8, 5.9, 3.3] };
+const RAM = { vanguard: [9.9, 7.4, 7.5, 7.5, 9.9, 7.2, 7.5, 7.5, 10.0, 7.3, 10.3, 0, 0], warden: [10.9, 8.2, 9.2, 7.2, 10.9, 8.5, 9.2, 7.2, 10.5, 10.1, 10.5, 0, 0], jackal: [10.4, 9.6, 6.2, 7.6, 10.4, 9.1, 6.1, 7.6, 8.5, 8.0, 7.1, 0, 0], goliath: [8.6, 9.7, 8.1, 6.6, 8.6, 10.0, 8.2, 6.6, 9.2, 9.6, 9.8, 0, 0], bulwark: [], striker: [11.4, 8.5, 7.7, 7.9, 11.4, 8.6, 8.0, 7.9, 10.2, 8.6, 11.8, 0, 0] };
 function machinery(rig, k, id, F) {
-  const { n, mats, root } = rig, L = rig.links = [], r0 = F.kn, lg = F.leg, rv = F.rev ? -1 : 1, wr = lerp(4, 6.4, clamp((k - .8) / .45, 0, 1)), y0 = F.CH[0][0], [sx, sy] = F.sh, ln = (a, p, b, q, r, part) => L.push({ a, b, p: V(...p), q: V(...q), r, part });
+  const { n, mats, root } = rig, L = rig.links = [], r0 = F.kn, lg = F.leg, rv = F.rev ? -1 : 1, wr = lerp(4, 6.4, clamp((k - .8) / .45, 0, 1)), y0 = F.CH[0][0], [sx, sy] = F.sh, sh = shoulderDims(F), ln = (a, p, b, q, r, part) => L.push({ a, b, p: V(...p), q: V(...q), r, part });
   for (const s of ['L', 'R']) { const e = s === 'L' ? -1 : 1, lp = s.toLowerCase() + 'l', ap = s.toLowerCase() + 'a', hx = F.hipX;
     // mounts sit close to the pin they turn, as on an excavator, so no ram has to open to more than about twice its shut length
     for (const q of [-1, 1]) {
@@ -14,7 +14,7 @@ function machinery(rig, k, id, F) {
     }
     ln('hip', [e * hx * .6, 1.4, (F.PEL[1][2] - 2.2) * rv], 'th' + s, [0, -8.6 * lg, F.TH[1][2] * .72], r0 * .24, lp);                                             // hip
     for (const z of [-1, 1]) ln('hip', [e * wr * .92, 2.4, z * wr * .8], 'torso', [e * F.CH[1][1] * .5, y0 + 3, z * F.CH[1][2] * .5], wr * .15);                   // waist
-    ln('torso', [e * (sx - r0 * 2.1), sy - 7, r0 * .6], 'ua' + s, [e * r0 * .8, -4.4, r0 * .2], r0 * .2, ap); ln('torso', [e * (sx - r0 * 1.6), sy + r0 * 1.2, 2.4], 'pd' + s, [e * .8, r0 * 1.5, 2.4], r0 * .14, ap);
+    ln('torso', [e * (sh.sfx - .6), sy - sh.rb * 2.7, sh.rb * .3], 'ua' + s, [e * r0 * .7, -5, r0 * .2], r0 * .2, ap); ln('torso', [e * (sh.sfx + .6), sy + sh.rb * 1.75, sh.zp * .8], 'pd' + s, [e * sh.hx, sh.rb * 1.25, sh.rb * .9], r0 * .15, ap);
   }
   const inst = (g, m, c, at) => { const i = new THREE.InstancedMesh(g, m, c); i.frustumCulled = false; i.castShadow = i.receiveShadow = true; i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); at.add(i); return i; };
   const slv = mergeGeometries([rcy(1, 1, .9, 16).translate(0, .45, 0), rcy(1.22, 1.22, .07, 16).translate(0, .88, 0), rcy(1.16, 1.16, .05, 16).translate(0, .3, 0), rcy(1.3, 1.3, .1, 12).translate(0, .02, 0)]), rod = mergeGeometries([rcy(.56, .56, 1, 14).translate(0, .5, 0), rcy(1.15, 1.15, .09, 12).translate(0, .02, 0)]);
@@ -34,8 +34,7 @@ const _le = new THREE.Euler();
 function setBone(m, i, x, y, z, rx, sx, sy, sz, rz = 0, ry = 0) { _lm.compose(_lp.set(x, y, z), _lq.setFromEuler(_le.set(rx, ry, rz)), _ls.set(sx, sy, sz)); m.setMatrixAt(i, _lm); }
 function mechLive(u, dt) {
   const R = u.rig, n = R.n, F = R.F, me = u === G.player, far = !me && u.pos.distanceTo(camera.position) > 520; u.mlT = (u.mlT || 0) + 1; if (far && u.mlT % 4) return; const D = far ? dt * 4 : dt, P = u.parts, A = u.act, dead = u.dead ? 0 : 1, night = U.uNight.value;
-  // pauldrons ride up with the arm at about half its angle
-  for (const s of ['L', 'R']) { const e = s === 'L' ? -1 : 1; _ld.set(0, -1, 0).applyQuaternion(n['ua' + s].quaternion); _lq.setFromUnitVectors(_la.set(e * .16, -1, 0).normalize(), _ld); _qi.identity().slerp(_lq, R.F.pad > 8 || R.F.sq > 9 ? .3 : .42); n['pd' + s].quaternion.slerp(_qi, 1 - Math.exp(-14 * D)); const f = u.gait.f[s === 'L' ? 0 : 1]; n['to' + s].rotation.x = damp(n['to' + s].rotation.x, clamp(-f.pitch * .92, -.12, .7), 22, D); n['pd' + s].updateMatrixWorld(true); n['to' + s].updateMatrixWorld(true); }
+  for (const s of ['L', 'R']) { const e = s === 'L' ? -1 : 1; const f = u.gait.f[s === 'L' ? 0 : 1]; n['to' + s].rotation.x = damp(n['to' + s].rotation.x, clamp(-f.pitch * .92, -.12, .7), 22, D); n['to' + s].updateMatrixWorld(true); } shoulderLive(R, D);
   _inv.copy(R.root.matrixWorld).invert();
   for (let i = 0; i < R.links.length; i++) {
     const l = R.links[i]; if (l.part && P[l.part]?.gone) { R.slv.setMatrixAt(i, _zero); R.mid.setMatrixAt(i, _zero); R.rod.setMatrixAt(i, _zero); continue; }

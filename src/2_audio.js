@@ -27,11 +27,12 @@ function initAudio() {
     loop('wind', g => ({ n: nz(A.noise, 'bandpass', 420, .9, g), m: nz(A.brown, 'lowpass', 300, .6, g) }));
     loop('jet', g => ({ n: nz(A.brown, 'lowpass', 900, 1, g), m: nz(A.noise, 'bandpass', 700, .7, g) }));
     loop('quake', g => ({ n: nz(A.brown, 'lowpass', 130, 1.5, g) }));
-    gunLoops(c, loop, osc, nz); voiceLoops(c, loop, osc, nz); setVolumes(); loadVoice();
+    loop('sea', g => { const a = nz(A.brown, 'bandpass', 300, .5, g), b = nz(A.noise, 'bandpass', 900, .5, g), m = c.createGain(), l = c.createOscillator(); l.frequency.value = .11; m.gain.value = 420; l.connect(m); m.connect(b.frequency); l.start(); return { x: a, y: b }; });
+    A.menuBus = c.createGain(); A.menuBus.connect(comp); gunLoops(c, loop, osc, nz); voiceLoops(c, loop, osc, nz); setVolumes(); loadVoice(); bankLoad();
   } catch (e) { A.ctx = null; }
 }
 function lowpass(out, f) { const l = A.ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = f; l.connect(out); return l; }
-function setVolumes() { if (!A.ctx) return; A.sfx.gain.value = (settings.sfx / 100) * 1.75; A.mus.gain.value = (settings.music / 100) * .5; }
+function setVolumes() { if (!A.ctx) return; A.sfx.gain.value = (settings.sfx / 100) * 1.75; A.mus.gain.value = (settings.music / 100) * .5; if (A.menuBus) A.menuBus.gain.value = (settings.music / 100) * .9; }
 function loopSet(n, vol, f) { const l = A.loops?.[n]; if (!l) return; const t = A.ctx.currentTime; l.g.gain.setTargetAtTime(vol, t, .06); if (f) { l.a?.frequency.setTargetAtTime(f, t, .08); l.b?.frequency.setTargetAtTime(f * 1.51, t, .08); } }
 function muteLoops() { if (A.loops) for (const k in A.loops) loopSet(k, 0); }
 // positional helper: returns [gain, pan, muffling]

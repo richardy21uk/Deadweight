@@ -14,7 +14,7 @@ function drawHud(dt) {
   const k = H / 900, w = W / k, h = 900, cx = w / 2, all = settings.hudall, live = !p.dead && p.boot > .7 && p.shut <= 0 && !G.cine, boss = bossOf(), AL = [], PR = []; x.setTransform(k, 0, 0, k, 0, 0); x.lineCap = 'butt'; x.lineJoin = 'round'; x.globalAlpha = 1;
   const T = (s, px, X, Y, c = INK, al = 'center', wt = 600) => { x.font = `${wt} ${px}px ${FNT}`; x.textAlign = al; x.lineWidth = 3; x.strokeStyle = 'rgba(3,9,14,.5)'; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); };
   if (live) {
-    drawStrip(x, T, cx, p, boss); drawTargets(x, T, w, h, p, boss, dt); drawReticle(x, T, w, h, p, dt, all);
+    drawStrip(x, T, cx, p, boss); drawTargets(x, T, w, h, p, boss, dt); if (Math.abs(GAZE.y) + Math.abs(GAZE.p) < .7) drawReticle(x, T, w, h, p, dt, all); drawLock(x, T, w, h, p);
     if (G.payT > 0) { G.payT -= dt; x.globalAlpha = clamp(G.payT, 0, 1); T('+' + G.payN + ' salvage', 20, w * .88, 158, HC.w, 'right', 700); x.globalAlpha = 1; if (G.payT <= 0) G.payN = 0; }
     if (!p.act && !p.grabBy) { const gb = p.held ? null : p.grabbable(); if (p.held) PR.push([3, `${K('KeyF')}  SWING     ${K('KeyG')}  THROW`]); else if (gb && !(G.target && !G.target.dead && G.target.pos.distanceTo(p.pos) < 130)) { const s = proj(gb.m.position, w, h); if (s.on) { x.fillStyle = HC.w; x.beginPath(); const Y = Math.min(s.y, h * .62); x.moveTo(s.x, Y); x.lineTo(s.x - 8, Y - 12); x.lineTo(s.x + 8, Y - 12); x.fill(); } PR.push([1, `${K('KeyG')}  PICK UP ${gb.name}`]); } }
     drawMelee(x, T, w, h, p, PR); HB.cc = G.core >= 1 ? (HB.cc || 0) + dt : 0; if (HB.cc > 0 && (HB.cc < 5 || all) && !p.act && G.target && !G.target.dead) PR.push([2, `${K('KeyR')}  CORE CANNON`]);

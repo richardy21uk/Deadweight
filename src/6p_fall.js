@@ -49,7 +49,7 @@ function tumBody(u, dt) {      // spine, head and arms, after the hips are place
   const live = T.dead ? 0 : 1, loose = T.t < T.up; for (let i = 0; i < 2; i++) { const s = 'LR'[i], c = 16 + i * 3; _tp.set(v[c], v[c + 1], v[c + 2]); const fl = loose && !T.dead ? Math.sin(u.t * 9 + i * 2.4) * clamp(1 - T.t / 1, 0, 1) * 3 : 0; _tp.y += fl; _tp.x += fl * .6; const y0 = _tp.y; R.localToWorld(_tp); if (y0 < 14) _tp.y += clamp(footH(_tp.x, _tp.z) - u.pos.y, -6, 9); handTo(u, s, _tp, loose ? 120 : 340); } void live;
 }
 function endTum(u) {
-  const T = u.tum, v = T.v, sc = u.sc; _tv.set(v[0], 0, v[2]).multiplyScalar(sc).applyAxisAngle(_yy, u.yaw); u.pos.x += _tv.x; u.pos.z += _tv.z; u.pos.x = clamp(u.pos.x, -HALF + 6, HALF - 6); u.pos.z = clamp(u.pos.z, SHORE - 120, HALF - 6); u.pos.y = footH(u.pos.x, u.pos.z); const g = u.gait; g.reset(); g.stance = 1; for (const f of g.f) f.fl = null; g.hf = { x: v[1] * sc, v: 0, t: v[1] * sc, d: 0 }; u.tum = null; u.tumB = 1; u.vel.set(0, 0, 0); u.poise = 0; u.stag = 0; u.tv = 0; if (u.tyaw !== undefined) u.tyaw = u.yaw; u.pitch *= .2;
+  const T = u.tum, v = T.v, sc = u.sc; _tv.set(v[0], 0, v[2]).multiplyScalar(sc).applyAxisAngle(_yy, u.yaw); u.pos.x += _tv.x; u.pos.z += _tv.z; u.pos.x = clamp(u.pos.x, -HALF + 6, HALF - 6); u.pos.z = clamp(u.pos.z, SHORE - BAYX, HALF - 6); u.pos.y = footH(u.pos.x, u.pos.z); const g = u.gait; g.reset(); g.stance = 1; for (const f of g.f) f.fl = null; g.hf = { x: v[1] * sc, v: 0, t: v[1] * sc, d: 0 }; u.tum = null; u.tumB = 1; u.vel.set(0, 0, 0); u.poise = 0; u.stag = 0; u.tv = 0; if (u.tyaw !== undefined) u.tyaw = u.yaw; u.pitch *= .2;
 }
 // ---- kaiju: over on the flank
 function rollTick(u, dt) {

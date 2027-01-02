@@ -124,9 +124,9 @@ const keys = {}, mouse = { dx: 0, dy: 0, l: false, r: false, m: false, locked: f
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
   if (G.menuOpen) return; pad.used = false; const code = toAction(e.code); if (!code) return; if (!e.repeat) { pressed[code] = true; } keys[code] = true;
-  if (G.state === 'play' && ['Tab', 'Space', 'AltLeft', 'KeyF', 'KeyE', 'ArrowUp', 'ArrowDown'].includes(code) || G.state === 'play' && e.code === 'Tab') e.preventDefault();
+  if (G.state === 'play' && ['Tab', 'Space', 'AltLeft', 'KeyT', 'KeyF', 'KeyE', 'ArrowUp', 'ArrowDown'].includes(code) || G.state === 'play' && e.code === 'Tab') e.preventDefault();
 });
-addEventListener('keyup', e => { keys[toAction(e.code) || e.code] = false; });
+addEventListener('keyup', e => { if (G.state === 'play' && e.code === 'AltLeft') e.preventDefault(); keys[toAction(e.code) || e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.l = mouse.r = mouse.side = false; });
 addEventListener('mousemove', e => { if (G.state === 'play' && (mouse.locked || mouse.free)) { mouse.dx += e.movementX; mouse.dy += e.movementY; } });
 addEventListener('mousedown', e => {
