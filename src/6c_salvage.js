@@ -22,7 +22,7 @@ const ARMS = {
 };
 const LEFTS = {
   lance: ['Plasma lance', 'Continuous cutting beam', 0, 'PLASMA LANCE', [5, 4, 5, 1]], ac: ['Light autocannon', 'Twin barrels to back up the main gun', 140, 'LIGHT AUTOCANNON', [2, 4, 4, 4]], las: ['Medium laser', 'One clean shot every second or so', 160, 'MEDIUM LASER', [3, 5, 2, 3]],
-  shield: ['Shield generator', 'Throws up an energy barrier. Hold it to stop shots and claws while you fire, punch to bash. Recharges when dropped', 160, 'SHIELD GENERATOR'], hook: ['Grapple hook', 'Reel in small foes, drag flyers down, or haul yourself to a tower', 180, 'GRAPPLE HOOK']
+  shield: ['Shield generator', 'Throws up an energy barrier. Soaks 900 damage, then it breaks for 8 seconds. Recharges while lowered. Punch to bash', 160, 'SHIELD GENERATOR'], hook: ['Grapple hook', 'Reel in small foes, drag flyers down, or haul yourself to a tower', 180, 'GRAPPLE HOOK']
 };
 // name, what it does, price, HUD name, bars, seconds between volleys, heat
 const SHOS = {

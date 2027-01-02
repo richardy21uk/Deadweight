@@ -80,18 +80,26 @@ const AO_L = [.8, 2.4, 4.8, 8], AO_W = [1, .85, .6, .35];
 // two-bone solve in the parent's space; limbs are modelled hanging down -Y with their front on the pole side
 const _u = V(), _w = V(), _k = V(), _bx = V(), _by = V(), _bz = V(), _bm = new THREE.Matrix4();
 function orient(node, from, to, pole) { _by.subVectors(from, to).normalize(); _bz.copy(pole).addScaledVector(_by, -pole.dot(_by)).normalize().negate(); _bx.crossVectors(_by, _bz); _bm.makeBasis(_bx, _by, _bz); node.quaternion.setFromRotationMatrix(_bm); node.position.copy(from); }
-function solveLimb(up, lo, H, T, L1, L2, pole) {
-  _u.subVectors(T, H); let d = Math.max(_u.length(), Math.abs(L1 - L2) + .1); const Lm = L1 + L2, da = Lm * .97, ds = Lm * .028; if (d > da) d = da + ds * (1 - Math.exp((da - d) / ds)); _u.normalize(); const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)); _w.copy(pole).addScaledVector(_u, -pole.dot(_u)).normalize();
-  _k.copy(H).addScaledVector(_u, a).addScaledVector(_w, h); const K = _k.clone(), E = V().copy(H).addScaledVector(_u, d); orient(up, H, K, pole); orient(lo, K, E, pole); return E;
+// both bones turn on one pin: X is the axis of the elbow or knee, and neither bone can roll away from it
+function onPin(node, from, to, X) { _by.subVectors(from, to).normalize(); _bx.copy(X).addScaledVector(_by, -X.dot(_by)).normalize(); _bz.crossVectors(_bx, _by); _bm.makeBasis(_bx, _by, _bz); node.quaternion.setFromRotationMatrix(_bm); node.position.copy(from); }
+const _pin = V();
+// mn is how close the hand may come to the shoulder: a real joint stops before it folds flat
+function solveLimb(up, lo, H, T, L1, L2, pole, mn = 0) {
+  _u.subVectors(T, H); let d = Math.max(_u.length(), Math.abs(L1 - L2) + .1); if (mn && d < mn * 1.25) d = mn + mn * .25 * Math.exp((d - mn * 1.25) / (mn * .25)); const Lm = L1 + L2, da = Lm * .97, ds = Lm * .028; if (d > da) d = da + ds * (1 - Math.exp((da - d) / ds)); _u.normalize(); const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)); _w.copy(pole).addScaledVector(_u, -pole.dot(_u)).normalize();
+  _k.copy(H).addScaledVector(_u, a).addScaledVector(_w, h); const K = _k.clone(), E = V().copy(H).addScaledVector(_u, d); _pin.crossVectors(_u, _w); onPin(up, H, K, _pin); onPin(lo, K, E, _pin); return E;
 }
+// place an arm from a known elbow and hand: the pin is square to the plane the three points make
+function pinLimb(up, lo, H, K, E, alt) { _u.subVectors(K, H).normalize(); _w.subVectors(E, K).normalize(); _pin.crossVectors(_w, _u); const l = _pin.length(); _pin.addScaledVector(alt, Math.max(0, .12 - l)).normalize(); onPin(up, H, K, _pin); onPin(lo, K, E, _pin); }
 
 // the guns are bolted along the forearm, so aiming means the forearm itself has to lie on the line from barrel to target: elbow tucked at the side, then point
-const _ad = V(), _ak = V(), _ah = V(), _a0 = V(), _az = V(), _ap = V();
+const _ad = V(), _ak = V(), _ah = V(), _a0 = V(), _az = V(), _ap = V(), _aq = V(), _pinX = V(-1, 0, 0);
 // (from the cockpit, fp, they are carried higher, where the pilot can see them)
 function aimLimb(up, lo, H, L1, L2, m, A, gz, w, pitch, rec, fp) {
-  _a0.set(0, -1, 0).applyQuaternion(lo.quaternion); if (fp) _ad.set(m * (.2 - Math.max(0, Math.abs(H.x) - 13.8) * .1), -.12 + .3 * pitch, -.97).normalize(); else _ad.set(m * .26, -.9 + .1 * pitch, -.36 - .34 * pitch).normalize(); _ak.subVectors(lo.position, H).normalize().lerp(_ad, w).normalize().multiplyScalar(L1).add(H).addScaledVector(rec, .35 * w);
-  _ad.subVectors(A, _ak).normalize(); _ap.set(m * .12, -1, .1); _az.copy(_ap).addScaledVector(_ad, -_ap.dot(_ad)).normalize().negate(); _ad.subVectors(A, _ah.copy(_ak).addScaledVector(_az, gz)).normalize(); const off = Math.acos(clamp(-_ad.z, -1, 1)); if (off > .85) _ad.lerp(_ah.set(0, 0, -1), 1 - .85 / off).normalize();
-  _ad.y += rec.y * .02; _a0.lerp(_ad, w).normalize(); _ah.copy(_ak).addScaledVector(_a0, L2); const K = _ak.clone(), P = _ap.clone(); orient(up, H, K, P.set(m * lerp(.4, .2, w), -1, .15)); orient(lo, K, _ah.clone(), _ap);
+  _a0.set(0, -1, 0).applyQuaternion(lo.quaternion); if (fp) _ad.set(m * (.2 - Math.max(0, Math.abs(H.x) - 13.8) * .1), -.2 + .85 * pitch, -.97).normalize(); else _ad.set(m * .26, -.79 + .3 * pitch, -.6 - .2 * pitch).normalize();
+  _ak.subVectors(lo.position, H).normalize().lerp(_ad, w).normalize().multiplyScalar(L1).addScaledVector(rec, .35 * w).setLength(L1); _aq.copy(_ak).divideScalar(L1); _ak.add(H);
+  _ad.subVectors(A, _ak).normalize(); for (let i = 0; i < 4; i++) { _ap.crossVectors(_ad, _aq); const l = _ap.length(); _ap.addScaledVector(_pinX, Math.max(0, .12 - l)).normalize(); _az.crossVectors(_ap, _ad).negate(); _ad.subVectors(A, _ah.copy(_ak).addScaledVector(_az, gz)).normalize(); }
+  const off = Math.acos(clamp(-_ad.z, -1, 1)); if (off > .85) _ad.lerp(_ah.set(0, 0, -1), 1 - .85 / off).normalize(); _ad.y += rec.y * .02;
+  _a0.lerp(_ad, w).normalize(); pinLimb(up, lo, H, _ak.clone(), _ah.copy(_ak).addScaledVector(_a0, L2).clone(), _pinX);
 }
 
 const WRIST_Y = 14.4;   // how far down the forearm the wrist turns

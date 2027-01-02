@@ -1,21 +1,25 @@
 // ============================================================ MECH MACHINERY: the parts that move, and the parts that show you how big it is
 // pistons really span two bones; fingers curl one by one; louvres, flaps and fans answer to heat
 const _la = V(), _lb = V(), _ld = V(), _lq = new THREE.Quaternion(), _ls = V(), _lm = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _zero = new THREE.Matrix4().makeScale(0, 0, 0), _lp = V(), _qi = new THREE.Quaternion();
+// shut length of each ram, in the order they are made, measured over every move the machine has
+const RAM = { vanguard: [9.9, 7.4, 7.5, 7.5, 9.9, 7.2, 7.5, 7.5, 10.0, 7.3, 10.3, 7.1, 4.2], warden: [10.9, 8.2, 9.2, 7.2, 10.9, 8.5, 9.2, 7.2, 10.5, 10.1, 10.5, 6.2, 5.9], jackal: [10.4, 9.6, 6.2, 7.6, 10.4, 9.1, 6.1, 7.6, 8.5, 8.0, 7.1, 5.4, 4.4], goliath: [8.6, 9.7, 8.1, 6.6, 8.6, 10.0, 8.2, 6.6, 9.2, 9.6, 9.8, 7.7, 5.2], bulwark: [7.3, 5.5, 6.2, 6.6, 7.3, 6.2, 6.4, 6.6, 9.5, 6.6, 9.4, 8.7, 6.4], striker: [11.4, 8.5, 7.7, 7.9, 11.4, 8.6, 8.0, 7.9, 10.2, 8.6, 11.8, 5.9, 3.3] };
 function machinery(rig, k, id, F) {
   const { n, mats, root } = rig, L = rig.links = [], r0 = F.kn, lg = F.leg, rv = F.rev ? -1 : 1, wr = lerp(4, 6.4, clamp((k - .8) / .45, 0, 1)), y0 = F.CH[0][0], [sx, sy] = F.sh, ln = (a, p, b, q, r, part) => L.push({ a, b, p: V(...p), q: V(...q), r, part });
   for (const s of ['L', 'R']) { const e = s === 'L' ? -1 : 1, lp = s.toLowerCase() + 'l', ap = s.toLowerCase() + 'a', hx = F.hipX;
+    // mounts sit close to the pin they turn, as on an excavator, so no ram has to open to more than about twice its shut length
     for (const q of [-1, 1]) {
-      ln('th' + s, [q * r0 * .5, -5 * lg, r0 * 1.16], 'sh' + s, [q * r0 * .5, -6.6 * lg, F.SH[1][2] * .86], r0 * .22, lp);                                  // knee
-      ln('sh' + s, [q * r0 * .62, -10 * lg, F.SH[1][2] + .5], 'ft' + s, [q * r0 * .62, -2.3, 4.4 * rv], r0 * .17, lp); ln('sh' + s, [q * r0 * .5, -12 * lg, -F.SH[1][2] * .6], 'ft' + s, [q * r0 * .5, -2, -3.6 * rv], r0 * .14, lp);   // ankle, back and front
-      ln('ua' + s, [q * r0 * .5, -4, r0 * 1.02], 'la' + s, [q * r0 * .5, -4.4, F.FA[1][2] * .8], r0 * .2, ap);                                             // elbow
+      ln('th' + s, [q * r0 * .5, -2.6 * lg, r0 * 1.1], 'sh' + s, [q * r0 * .5, -2.4 * lg, r0 * 1.25], r0 * .22, lp);                                          // knee
+      ln('sh' + s, [q * r0 * .62, -10 * lg, F.SH[1][2] + .5], 'ft' + s, [q * r0 * .62, -2.3, 4.4 * rv], r0 * .17, lp); ln('sh' + s, [q * r0 * .5, -8 * lg, -F.SH[1][2] * .55], 'ft' + s, [q * r0 * .5, -1.6, -2.6 * rv], r0 * .14, lp);   // ankle, back and front
+      ln('ua' + s, [q * r0 * .5, -1.6, r0 * 1.1], 'la' + s, [q * r0 * .5, -.6, r0 * 1.3], r0 * .19, ap);                                                       // elbow
     }
-    ln('hip', [e * hx * .6, -3.4, (F.PEL[1][2] - 1.6) * rv], 'th' + s, [0, -9.4 * lg, F.TH[1][2] * .8], r0 * .24, lp);                                       // hip
-    ln('hip', [e * wr * .92, 3.2, -wr * .8], 'torso', [e * F.CH[1][1] * .66, y0 + 1.6, -F.CH[1][2] * .6], wr * .15); ln('hip', [e * wr * .92, 3.2, wr * .8], 'torso', [e * F.CH[1][1] * .66, y0 + 1.6, F.CH[1][2] * .6], wr * .15);   // waist
-    ln('torso', [e * (sx - r0 * 2.1), sy - 5.4, r0], 'ua' + s, [0, -5.6, -r0 * .7], r0 * .2, ap); ln('torso', [e * (sx - r0 * 1.6), sy + r0 * 1.2, 2.4], 'pd' + s, [e * .8, r0 * 1.5, 2.4], r0 * .14, ap);
+    ln('hip', [e * hx * .6, 1.4, (F.PEL[1][2] - 2.2) * rv], 'th' + s, [0, -8.6 * lg, F.TH[1][2] * .72], r0 * .24, lp);                                             // hip
+    for (const z of [-1, 1]) ln('hip', [e * wr * .92, 2.4, z * wr * .8], 'torso', [e * F.CH[1][1] * .5, y0 + 3, z * F.CH[1][2] * .5], wr * .15);                   // waist
+    ln('torso', [e * (sx - r0 * 2.1), sy - 7, r0 * .6], 'ua' + s, [e * r0 * .8, -4.4, r0 * .2], r0 * .2, ap); ln('torso', [e * (sx - r0 * 1.6), sy + r0 * 1.2, 2.4], 'pd' + s, [e * .8, r0 * 1.5, 2.4], r0 * .14, ap);
   }
   const inst = (g, m, c, at) => { const i = new THREE.InstancedMesh(g, m, c); i.frustumCulled = false; i.castShadow = i.receiveShadow = true; i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); at.add(i); return i; };
   const slv = mergeGeometries([rcy(1, 1, .9, 16).translate(0, .45, 0), rcy(1.22, 1.22, .07, 16).translate(0, .88, 0), rcy(1.16, 1.16, .05, 16).translate(0, .3, 0), rcy(1.3, 1.3, .1, 12).translate(0, .02, 0)]), rod = mergeGeometries([rcy(.56, .56, 1, 14).translate(0, .5, 0), rcy(1.15, 1.15, .09, 12).translate(0, .02, 0)]);
-  rig.slv = inst(slv, mats.M, L.length, root); rig.rod = inst(rod, mats.S, L.length, root); for (const l of L) l.L0 = 0;
+  const mid = mergeGeometries([rcy(.8, .8, 1, 16).translate(0, .5, 0), rcy(.98, .98, .05, 16).translate(0, .975, 0)]);
+  rig.slv = inst(slv, mats.M, L.length, root); rig.mid = inst(mid, mats.S, L.length, root); rig.rod = inst(rod, mats.S, L.length, root); { const k9 = RAM[id] || []; L.forEach((l, i) => l.mn = k9[i % (L.length / 2)] || 0); }
   // hands: fingers of three joints and a thumb of two
   const sg = mergeGeometries([cbox(1.26, 1, 1.4, .18).translate(0, -.5, 0), rcy(.7, .7, 1.42, 12).rotateZ(1.57)]), gd = cbox(1.36, .78, .5, .12).translate(0, -.5, .72); rig.hand = {}; const cnt = F.nf * 3 + 2; for (const s of ['L', 'R']) rig.hand[s] = { m: inst(sg.clone(), mats.M, cnt, n['ha' + s]), g: inst(gd.clone(), mats.B, cnt, n['ha' + s]), c: [0, 0, 0, 0, 0] };
   // slewing pinions, driven by the turn of the torso
@@ -31,22 +35,24 @@ function setBone(m, i, x, y, z, rx, sx, sy, sz, rz = 0, ry = 0) { _lm.compose(_l
 function mechLive(u, dt) {
   const R = u.rig, n = R.n, F = R.F, me = u === G.player, far = !me && u.pos.distanceTo(camera.position) > 520; u.mlT = (u.mlT || 0) + 1; if (far && u.mlT % 4) return; const D = far ? dt * 4 : dt, P = u.parts, A = u.act, dead = u.dead ? 0 : 1, night = U.uNight.value;
   // pauldrons ride up with the arm at about half its angle
-  for (const s of ['L', 'R']) { const e = s === 'L' ? -1 : 1; _ld.set(0, -1, 0).applyQuaternion(n['ua' + s].quaternion); _lq.setFromUnitVectors(_la.set(e * .16, -1, 0).normalize(), _ld); _qi.identity().slerp(_lq, .42); n['pd' + s].quaternion.slerp(_qi, 1 - Math.exp(-14 * D)); const f = u.gait.f[s === 'L' ? 0 : 1]; n['to' + s].rotation.x = damp(n['to' + s].rotation.x, clamp(-f.pitch * .92, -.12, .7), 22, D); n['pd' + s].updateMatrixWorld(true); n['to' + s].updateMatrixWorld(true); }
+  for (const s of ['L', 'R']) { const e = s === 'L' ? -1 : 1; _ld.set(0, -1, 0).applyQuaternion(n['ua' + s].quaternion); _lq.setFromUnitVectors(_la.set(e * .16, -1, 0).normalize(), _ld); _qi.identity().slerp(_lq, R.F.pad > 8 || R.F.sq > 9 ? .3 : .42); n['pd' + s].quaternion.slerp(_qi, 1 - Math.exp(-14 * D)); const f = u.gait.f[s === 'L' ? 0 : 1]; n['to' + s].rotation.x = damp(n['to' + s].rotation.x, clamp(-f.pitch * .92, -.12, .7), 22, D); n['pd' + s].updateMatrixWorld(true); n['to' + s].updateMatrixWorld(true); }
   _inv.copy(R.root.matrixWorld).invert();
   for (let i = 0; i < R.links.length; i++) {
-    const l = R.links[i]; if (l.part && P[l.part]?.gone) { R.slv.setMatrixAt(i, _zero); R.rod.setMatrixAt(i, _zero); continue; }
-    _la.copy(l.p).applyMatrix4(n[l.a].matrixWorld).applyMatrix4(_inv); _lb.copy(l.q).applyMatrix4(n[l.b].matrixWorld).applyMatrix4(_inv); _ld.subVectors(_lb, _la); const L = _ld.length() || 1; l.L0 = l.L0 || L; _ld.divideScalar(L); const sl = Math.min(l.L0 * .62, L * .92);
-    _lq.setFromUnitVectors(_yy, _ld); R.slv.setMatrixAt(i, _lm.compose(_la, _lq, _ls.set(l.r, sl, l.r))); _lq.setFromUnitVectors(_yy, _ld.negate()); R.rod.setMatrixAt(i, _lm.compose(_lb, _lq, _ls.set(l.r, L * .97, l.r)));
+    const l = R.links[i]; if (l.part && P[l.part]?.gone) { R.slv.setMatrixAt(i, _zero); R.mid.setMatrixAt(i, _zero); R.rod.setMatrixAt(i, _zero); continue; }
+    // barrel, middle stage and rod each keep their own length: a ram slides, it never stretches
+    _la.copy(l.p).applyMatrix4(n[l.a].matrixWorld).applyMatrix4(_inv); _lb.copy(l.q).applyMatrix4(n[l.b].matrixWorld).applyMatrix4(_inv); _ld.subVectors(_lb, _la); const L = _ld.length() || 1; _ld.divideScalar(L); l.mn = l.mn ? Math.min(l.mn, L) : L * .7;
+    const S_ = l.mn * .93, rl = Math.max(l.mn * .88, L - S_ * 1.9), e = clamp(L - S_ - rl * .92, S_ * .02, S_ * .92); _lq.setFromUnitVectors(_yy, _ld); R.slv.setMatrixAt(i, _lm.compose(_la, _lq, _ls.set(l.r, S_, l.r)));
+    R.mid.setMatrixAt(i, _lm.compose(_lp.copy(_la).addScaledVector(_ld, e), _lq, _ls.set(l.r, S_, l.r))); _lq.setFromUnitVectors(_yy, _ld.negate()); R.rod.setMatrixAt(i, _lm.compose(_lb, _lq, _ls.set(l.r, rl, l.r)));
   }
-  R.slv.instanceMatrix.needsUpdate = R.rod.instanceMatrix.needsUpdate = true;
+  R.slv.instanceMatrix.needsUpdate = R.mid.instanceMatrix.needsUpdate = R.rod.instanceMatrix.needsUpdate = true;
   { const ty = n.torso.rotation.y; for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5, r = R.wr * 1.2 + 1.1; setBone(R.pin, i, Math.cos(a) * r, .05, Math.sin(a) * r, 0, 1, 1, 1, 0, -ty * R.wr * 1.2 / 1.05 + i * .2); } R.pin.instanceMatrix.needsUpdate = true; }
   // fingers: loose when idle, a fist when it matters
   const k = F.hand; for (const s of ['L', 'R']) {
-    if (P[s === 'L' ? 'la' : 'ra'].gone) continue; const h = R.hand[s], m = s === 'L' ? 1 : -1, fist = (A && (A.s === s || A.type !== 'punch')) || u.block > 0 || u.guard || (u.held && u.held.side === s) || (s === 'L' ? u.shUp || u.lance || u.lT > 0 : u.aimW > .5) ? 1 : 0, wall = u.kd && !fist, want = u.held?.side === s ? .78 : fist ? 1 : wall ? .04 : u.stag > 0 ? .12 : clamp(.36 + .12 * Math.sin(u.t * .5 + m) + u.gait.w * .16, 0, 1);
+    if (P[s === 'L' ? 'la' : 'ra'].gone) continue; const h = R.hand[s], m = s === 'L' ? 1 : -1, fist = (A && (A.s === s || A.type !== 'punch')) || u.block > 0 || u.guard || (u.held && u.held.side === s) || (s === 'L' ? u.shOn || u.lance || u.lT > 0 : u.aimW > .5) ? 1 : 0, wall = u.kd && !fist, want = u.held?.side === s ? .78 : fist ? 1 : wall ? .04 : u.stag > 0 ? .12 : clamp(.36 + .12 * Math.sin(u.t * .5 + m) + u.gait.w * .16, 0, 1);
     for (let f = 0; f < 5; f++) h.c[f] = damp(h.c[f], clamp(want + (fist || wall ? 0 : .05 * Math.sin(u.t * .8 + f * 1.3 + m)), 0, 1), (fist ? 17 : 6) - f * 1.1, D);
     // the wrist: back of the hand out and thumb forward whenever the arm hangs or swings; palm down to aim or punch; palms in to hold
-    { const H_ = R.n['ha' + s], ar = u.arm?.[s], pu = A && A.s === s && A.type !== 'rocket' ? 1 : 0, own = !u.menuPose && !outside() && u === G.player, aim = s === 'R' ? u.aimW || 0 : Math.max(u.lT > 0 ? 1 : 0, u.lance ? 1 : 0, u.shUp ? 1 : 0), sw = ar ? clamp(ar.v.z * .006, -.22, .22) : 0;
-      const roll = u.held?.side === s ? .5 : pu || A?.type === 'rocket' && s === 'R' ? .1 : u.guard || u.block > 0 ? 1.05 : lerp(own ? .95 : 1.5, .08, clamp(aim, 0, 1)); h.roll = damp(h.roll ?? 1.5, roll, 9, D); h.bend = damp(h.bend || 0, fist ? 0 : sw + .06 * Math.sin(u.t * .7 + m), 7, D); h.dev = damp(h.dev || 0, fist ? 0 : .1 + (ar ? clamp(ar.v.x * m * .005, -.1, .1) : 0), 6, D); H_.rotation.set(h.dev * .6, m * h.roll, h.bend * m, 'YXZ'); }
+    { const H_ = R.n['ha' + s], ar = u.arm?.[s], pu = A && A.s === s && A.type !== 'rocket' ? 1 : 0, own = !u.menuPose && !outside() && u === G.player, aim = s === 'R' ? u.aimW || 0 : Math.max(u.lT > 0 ? 1 : 0, u.lance ? 1 : 0), sw = ar ? clamp(ar.v.z * .006, -.22, .22) : 0;
+      const roll = s === 'L' && u.shOn ? 2.7 : u.held?.side === s ? .5 : pu || A?.type === 'rocket' && s === 'R' ? .1 : u.guard || u.block > 0 ? 1.05 : lerp(own ? .95 : 1.5, .08, clamp(aim, 0, 1)); h.roll = damp(h.roll ?? 1.5, roll, 9, D); h.bend = damp(h.bend || 0, fist ? 0 : sw + .06 * Math.sin(u.t * .7 + m), 7, D); h.dev = damp(h.dev || 0, fist ? 0 : .1 + (ar ? clamp(ar.v.x * m * .005, -.1, .1) : 0), 6, D); H_.rotation.set(h.dev * .6, m * h.roll, h.bend * m, 'YXZ'); }
     let j = 0; const nf = F.nf, wd = 4 / nf, seg = (x, y, z, a, L, w, i, rz) => { setBone(h.m, i, x, y, z, a, w * (i < nf * 3 ? wd : 1), L, w, rz); setBone(h.g, i, x, y, z, a, w * (i < nf * 3 ? wd : 1), L, w, rz); return [y - Math.cos(a) * L, z - Math.sin(a) * L]; };
     for (let f = 0; f < nf; f++) { const c = h.c[f], q = f - (nf - 1) / 2, x = q * 1.62 * k * wd, ln = nf === 3 ? 1 : [1, 1.06, 1, .86][f], sp = (1 - c) * q * .07; let y = WRIST_Y - 18.9, z = 1.5 * k, a = -.12 + c * 1.12; [y, z] = seg(x, y, z, a, 2.8 * ln * lerp(1, k, .5), k, j++, sp); a += .12 + c * .78; [y, z] = seg(x + sp * 2, y, z, a, 2.4 * ln * lerp(1, k, .5), k * .95, j++, sp); a += .1 + c * 1.3; seg(x + sp * 4, y, z, a, 1.8 * ln * lerp(1, k, .5), k * .88, j++, sp); }
     { const c = h.c[4]; let y = WRIST_Y - 16, z = -.5 * k, a = .25 + c * .7; const x = -m * 3.5 * k; [y, z] = seg(x, y, z, a, 2.6 * k, k * 1.15, j++, -m * (.75 - c * .55)); seg(x - m * (1.7 - c * 1.2) * k, y, z, a + c * .8 + .1, 2.2 * k, k * 1.05, j++, -m * (.35 - c * .7)); } h.m.instanceMatrix.needsUpdate = h.g.instanceMatrix.needsUpdate = true;

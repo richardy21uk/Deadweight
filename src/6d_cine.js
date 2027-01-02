@@ -35,7 +35,8 @@ const near = d => G.units.some(u => u !== G.player && !u.dead && reachTo(G.playe
 const HINTS = [
   ['move', () => `${K('KeyW')} ${K('KeyA')} ${K('KeyS')} ${K('KeyD')}  WALK`, p => p.grounded && G.time > 4.5, p => Math.hypot(p.vel.x, p.vel.z) > 12],
   ['shoot', () => pad.used ? 'RT  MAIN GUN     LT  PLASMA LANCE' : `LEFT CLICK  MAIN GUN     RIGHT CLICK  ${LEFTS[G.player.sp.left][3]}`, p => p.seenMove && G.time > 8, p => p.shotAny],
-  ['punch', () => `${K('KeyF')}  ROCKET PUNCH     AGAIN  JAB, CROSS, UPPERCUT`, () => near(95), p => p.fired_hook > 2],
+  ['bash', () => `${K('KeyF')}  SHIELD BASH`, () => G.player.shUp && near(110), p => p.act?.type === 'bash'],
+  ['punch', () => `${K('KeyF')}  ROCKET PUNCH     AGAIN  JAB, CROSS, UPPERCUT`, () => near(95) && !G.player.shUp, p => p.fired_hook > 2],
   ['block', () => `${K('KeyX')}  BLOCK     RAISE IT LATE TO PARRY`, () => G.units.some(u => u !== G.player && !u.dead && strikeIn(u) !== null && reachTo(u, G.player) < 100), p => p.blockT > .4 && p.block],
   ['grab', () => `${K('KeyG')}  GRAPPLE WHEN YOU ARE IN CLOSE`, p => p.fired_hook > 4 && canClinch(p), p => p.act?.type === 'clinch'],
   ['cool', () => `${K('KeyC')}  FLUSH COOLANT BEFORE YOU OVERHEAT`, p => p.heat > 66, p => p.cool < 3],
