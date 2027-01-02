@@ -40,8 +40,8 @@ function wallHands(u, dt) {
 }
 // weight: every heavy blow carries through the frame, into the feet, and into whatever is behind them
 function react(u, dir, force, side = 0, src = null, kind = '') {
-  if (u.dead || u.kd || u.pin > 0 || u.remote || u.fly || u.under || u.grabBy) return; const me = u === G.player, tough = !me && u.arT > 0, k = clamp(force / (250 * u.sc * Math.sqrt(u.sp.bulk)), .12, 2.4) * (tough ? .32 : 1), f = yawDir(u.yaw), l = Math.hypot(dir.x, dir.z) || 1, dx = dir.x / l, dz = dir.z / l, fw = dx * f.x + dz * f.z, rt = dx * -f.z + dz * f.x, imp = (6 + 17 * k) / Math.sqrt(u.sc) * (me ? .85 : 1);
-  u.vel.x += dx * imp; u.vel.z += dz * imp; const lk = me ? .55 : .85; u.leanV += (kind === 'smash' ? -1 : 1) * -fw * (1 + 2.3 * k) * lk; u.rollV += (-rt * (1 + 2 * k) + side * 2) * lk; u.whV = u.whV || V(); u.whV.x += -fw * (3 + 5 * k); u.whV.y += (side || rnd(-.5, .5)) * (4 + 5 * k); u.whV.z += -rt * 4 * k;
+  if (u.dead || u.kd || u.pin > 0 || u.remote || u.fly || u.under || u.grabBy) return; const me = u === G.player, tough = !me && u.arT > 0, k = clamp(force / (250 * u.sc * Math.sqrt(u.sp.bulk)), .12, 2.4) * (tough ? .32 : 1), f = yawDir(u.yaw), l = Math.hypot(dir.x, dir.z) || 1, dx = dir.x / l, dz = dir.z / l, fw = dx * f.x + dz * f.z, rt = dx * -f.z + dz * f.x, imp = (6 + 17 * k) / Math.sqrt(u.sc) * (me ? .85 / (u.sp.wt || 1) / upg('gyros') : 1);
+  u.vel.x += dx * imp; u.vel.z += dz * imp; const lk = me ? .55 : .85; u.leanV += (kind === 'smash' ? -1 : 1) * -fw * (1 + 2.3 * k) * lk / (me ? upg('gyros') : 1); u.rollV += (-rt * (1 + 2 * k) + side * 2) * lk; u.whV = u.whV || V(); u.whV.x += -fw * (3 + 5 * k); u.whV.y += (side || rnd(-.5, .5)) * (4 + 5 * k); u.whV.z += -rt * 4 * k;
   if (me) { cb.vp += -fw * 1.5 * k; cb.vr += rt * 1.7 * k; cb.vy += (side || rnd(-.4, .4)) * .7 * k; if (k > .45) u.flT = .34 + .2 * k; }
   if (k > .35) { u.stum = Math.max(u.stum || 0, .28 + .34 * k); u.stk = k; u.stSrc = src; } if (k > .8 && !me && u.act && !['charge', 'grab', 'pounce', 'quake'].includes(u.act.type)) { u.act = null; u.jaw = .5; } if (!me && !tough && k > .5) u.arT = 3.1;
 }

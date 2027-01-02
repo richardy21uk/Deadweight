@@ -85,12 +85,21 @@ function solveLimb(up, lo, H, T, L1, L2, pole) {
   _k.copy(H).addScaledVector(_u, a).addScaledVector(_w, h); const K = _k.clone(), E = V().copy(H).addScaledVector(_u, d); orient(up, H, K, pole); orient(lo, K, E, pole); return E;
 }
 
+// the guns are bolted along the forearm, so aiming means the forearm itself has to lie on the line from barrel to target: elbow tucked at the side, then point
+const _ad = V(), _ak = V(), _ah = V(), _a0 = V(), _az = V(), _ap = V();
+// (from the cockpit, fp, they are carried higher, where the pilot can see them)
+function aimLimb(up, lo, H, L1, L2, m, A, gz, w, pitch, rec, fp) {
+  _a0.set(0, -1, 0).applyQuaternion(lo.quaternion); if (fp) _ad.set(m * (.2 - Math.max(0, Math.abs(H.x) - 13.8) * .1), -.12 + .3 * pitch, -.97).normalize(); else _ad.set(m * .26, -.9 + .1 * pitch, -.36 - .34 * pitch).normalize(); _ak.subVectors(lo.position, H).normalize().lerp(_ad, w).normalize().multiplyScalar(L1).add(H).addScaledVector(rec, .35 * w);
+  _ad.subVectors(A, _ak).normalize(); _ap.set(m * .12, -1, .1); _az.copy(_ap).addScaledVector(_ad, -_ap.dot(_ad)).normalize().negate(); _ad.subVectors(A, _ah.copy(_ak).addScaledVector(_az, gz)).normalize(); const off = Math.acos(clamp(-_ad.z, -1, 1)); if (off > .85) _ad.lerp(_ah.set(0, 0, -1), 1 - .85 / off).normalize();
+  _ad.y += rec.y * .02; _a0.lerp(_ad, w).normalize(); _ah.copy(_ak).addScaledVector(_a0, L2); const K = _ak.clone(), P = _ap.clone(); orient(up, H, K, P.set(m * lerp(.4, .2, w), -1, .15)); orient(lo, K, _ah.clone(), _ap);
+}
+
 const WRIST_Y = 14.4;   // how far down the forearm the wrist turns
 // ---- MECHS. Metres. A stock frame stands about 72 m to the crown.
 const CHASSIS = {
-  vanguard: { name: 'VG-7 Vanguard', role: 'All-rounder', desc: '203 mm autocannon, plasma lance, chainblade. The one on the poster.', A: 0x344763, B: 0x73787b, C: 0xa3421c, glow: 0x59c8ff, core: 0xffa640, bulk: 1, speed: 21, turn: 1.5, hp: 1, gun: 'cannon', scale: 1 },
-  bulwark: { name: 'BW-2 Bulwark', role: 'Assault', desc: 'Slowest and toughest. A coilgun that shoots through buildings.', A: 0x5d5f45, B: 0x66645b, C: 0xb0861a, glow: 0xffc04a, core: 0xff7a30, bulk: 1.22, speed: 15.5, turn: 1.15, hp: 1.4, gun: 'rail', scale: 1.06 },
-  striker: { name: 'ST-9 Striker', role: 'Skirmisher', desc: 'Light frame, fast feet, twin-barrel rotary gun. Do not stand still.', A: 0x93301f, B: 0x65676a, C: 0xb5ab98, glow: 0x7dffb0, core: 0x7dffb0, bulk: .84, speed: 27, turn: 2, hp: .78, gun: 'gat', scale: .95 },
+  vanguard: { name: 'VG-7 Vanguard', role: 'All-rounder', desc: 'Good at everything, bad at nothing. 203 mm autocannon, plasma lance, chainblade.', A: 0x344763, B: 0x73787b, C: 0xa3421c, glow: 0x59c8ff, core: 0xffa640, bulk: 1, speed: 21, turn: 1.5, hp: 1, gun: 'cannon', scale: 1, wt: 1, tons: 1980, run: 1.72, boost: { p: 40, cd: 2.6, burn: .62, fill: .3, lift: 1 } },
+  bulwark: { name: 'BW-2 Bulwark', role: 'Assault', desc: 'A walking fortress. Slow, hard to shove and very hard to kill. Its coilgun shoots through buildings.', A: 0x5d5f45, B: 0x66645b, C: 0xb0861a, glow: 0xffc04a, core: 0xff7a30, bulk: 1.22, speed: 14, turn: 1.08, hp: 1.55, gun: 'rail', scale: 1.06, wt: 1.5, tons: 2940, run: 1.52, boost: { p: 32, cd: 3.5, burn: .82, fill: .24, lift: .86 } },
+  striker: { name: 'ST-9 Striker', role: 'Skirmisher', desc: 'Thin armour, huge boosters. Dashes twice as often, even in mid-air. Do not stand still.', A: 0x93301f, B: 0x65676a, C: 0xb5ab98, glow: 0x7dffb0, core: 0x7dffb0, bulk: .84, speed: 28.5, turn: 2.1, hp: .76, gun: 'gat', scale: .95, wt: .74, tons: 1310, run: 1.76, boost: { p: 52, cd: 1.5, burn: .42, fill: .5, lift: 1.14, air: true } },
   jackal: { name: 'Jackal', role: 'Raider mech', A: 0x786850, B: 0x55524c, C: 0x7a2618, glow: 0xff4030, core: 0xff4030, bulk: .82, speed: 22, turn: 1.3, hp: 0.85, gun: 'gat', scale: .9, foe: 'mech' },
   warden: { name: 'Warden', role: 'Line mech', A: 0x50545a, B: 0x74757a, C: 0x9c5e10, glow: 0xff5a28, core: 0xff5a28, bulk: 1, speed: 15, turn: .95, hp: 1.7, gun: 'cannon', scale: 1, foe: 'mech' },
   goliath: { name: 'Goliath', role: 'Assault mech', A: 0x4c3d40, B: 0x636063, C: 0x8a1622, glow: 0xff2050, core: 0xff2050, bulk: 1.28, speed: 11.5, turn: .75, hp: 2.1, gun: 'rail', scale: 1.14, foe: 'mech' }

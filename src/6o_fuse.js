@@ -31,7 +31,7 @@ function unfuse(rig, node) { const S_ = rig.fskel; if (S_) node.traverse(o => { 
 let warmS = null, warmed = false; const warmT = () => composer.renderTarget1 || composer.writeBuffer;
 function warmOpen() {
   for (const q of cullers) tint(q); const g = new THREE.Group(), K = fuseRig(buildKaiju(KAIJU.mawler)), M = aged(CHASSIS.warden), add = m => { const o = new THREE.Mesh(sph(1, 6, 4), m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o); }; for (const r of [K, M]) r.root.position.set(0, -400, 0), g.add(r.root);
-  add(paint(0x888888, { panel: 3, metal: .35 })); add(hornMat(0x6e5a3c, 0xcdbf9c)); add(meatMat()); const st = stump(3); g.add(st); g.visible = false; scene.add(g); tidyMats(scene); return warmS = { g, K, M, q: null, step: 0 };
+  add(paint(0x888888, { panel: 3, metal: .35 })); add(hornMat(0x6e5a3c, 0xcdbf9c)); add(meatMat()); g.add(barrier(CHASSIS.vanguard)); const st = stump(3); g.add(st); g.visible = false; scene.add(g); tidyMats(scene); return warmS = { g, K, M, q: null, step: 0 };
 }
 const nulls = o => { const u = o.material?.uniforms; return !!u && Object.values(u).some(q => q.value === null); };
 function warmList(s) { const L = [], see = new Set(), take = (root, sc, cam) => root.traverse(o => { if (!o.material || !(o.isMesh || o.isPoints || o.isSprite) || Array.isArray(o.material)) return; const u = o.material.uniforms; if (u?.fc && !u.fc.value) u.fc.value = scene.fog?.color || new THREE.Color(); if (nulls(o)) return; const k = o.material.uuid + kindOf(o); if (!see.has(k)) see.add(k), L.push([o, sc, cam]); }); take(scene, scene, camera); take(cockScene, cockScene, cockCam); return L; }

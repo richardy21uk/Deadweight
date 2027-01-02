@@ -1,5 +1,5 @@
 // ============================================================ PACE AND RUNNING: seventy-five metres of machine takes a while to get going and longer to stop
-const PACE = { steps: [.25, .4, .55, .7, .85, 1, 1], names: ['CREEP', '40%', '55%', '70%', '85%', 'FULL WALK', 'RUN'], i: 5, t: 0, w: 0 }, RUN_K = { vanguard: 1.72, bulwark: 1.6, striker: 1.78 };
+const RUN_K = Object.fromEntries(['vanguard', 'bulwark', 'striker'].map(k => [k, CHASSIS[k].run])), PACE = { steps: [.25, .4, .55, .7, .85, 1, 1], names: ['CREEP', '40%', '55%', '70%', '85%', 'FULL WALK', 'RUN'], i: 5, t: 0, w: 0 };
 addEventListener('wheel', e => { if (G.state !== 'play' || G.menuOpen) return; if (e.cancelable) e.preventDefault(); PACE.w += clamp(e.deltaY * (e.deltaMode ? 40 : 1), -120, 120); if (Math.abs(PACE.w) < 60) return; setPace(PACE.i - Math.sign(PACE.w)); PACE.w = 0; }, { passive: false });
 function setPace(i) { i = clamp(i, 0, 6); PACE.t = 1.6; if (i === PACE.i) return; PACE.i = i; S.beep(420 + i * 90, .04); if (G.player && !G.player.dead) S.servo(G.player.chest()); }
 const legsFit = p => (p.gait.limp || 0) < .5 && p.parts.ll.hp > 0 && p.parts.rl.hp > 0;
@@ -26,7 +26,7 @@ function braking(u, asked, dt) {
 function barge(p) {
   if (!(p.gait.run > .7) || p.bgT > G.time) return; const f = yawDir(p.yaw), v = p.vel.x * f.x + p.vel.z * f.z; for (const u of G.units) {
     if (u === p || u.dead || u.under || u.fly || u.kd || Math.abs(u.pos.y - p.pos.y) > 40) continue; const dx = u.pos.x - p.pos.x, dz = u.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; if (d > p.radius + u.radius + (u.isK ? 13 + 27 * u.sc : 29) || (dx * f.x + dz * f.z) / d < .72) continue;
-    p.bgT = G.time + 1.8; const k = v / 34 * p.sp.bulk, at = V(p.pos.x + dx * .5, p.pos.y + 48 * p.sc, p.pos.z + dz * .5); hurtUnit(u, pick(['ct', 'ct', 'la', 'ra']), 230 * k, at, f, p, 'charge'); react(u, f, 620 * k, rnd(-.6, .6), p, 'charge'); u.poise = (u.poise || 0) + 30 * k; p.vel.multiplyScalar(.22); p.leanV += 2.6; p.whV = p.whV || V(); p.whV.x += 5;
+    p.bgT = G.time + 1.8; const k = v / 34 * p.sp.wt, at = V(p.pos.x + dx * .5, p.pos.y + 48 * p.sc, p.pos.z + dz * .5); hurtUnit(u, pick(['ct', 'ct', 'la', 'ra']), 230 * k, at, f, p, 'charge'); react(u, f, 620 * k, rnd(-.6, .6), p, 'charge'); u.poise = (u.poise || 0) + 30 * k; p.vel.multiplyScalar(.22); p.leanV += 2.6; p.whV = p.whV || V(); p.whV.x += 5;
     S.metal(at, 1.4); S.boom(at, .9); (u.isK ? S.flesh : S.metal)(at, 1.2); sparks(at, 40, [3, 1.8, .7], 60); shock(at, 40, .35); dustRing(p.pos, 1.3); shakeAt(at, .6, 300); addTrauma(.5); cockpitKick(0, -1, .2, 1.8); cockSparks(12); G.stop = .06; feed('SHOULDER BARGE', true); return;
   }
 }
