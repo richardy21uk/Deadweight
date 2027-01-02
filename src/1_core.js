@@ -24,7 +24,7 @@ const dirYaw = (x, z) => Math.atan2(-x, -z);
 const aimVec = (yaw, pitch, out = V()) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
 
 // ---- settings (remembered per browser)
-const settings = { quality: 'high', steering: 'assist', sens: 50, invert: false, music: 45, sfx: 80, shake: 100, voice: true, blur: true, flashes: true, caps: true, hudall: false, fps: false, flow: true, gore: true, fov: 66, diff: 'veteran', binds: {}, seen: {}, time: 'map', weather: 'auto', map: 'harbour', mech: 'vanguard', mode: 'siege', foe: 'mawler', name: '' };
+const settings = { quality: 'high', steering: 'assist', sens: 50, invert: false, music: 45, sfx: 80, shake: 100, voice: true, blur: true, flashes: true, caps: true, hudall: false, test: false, fps: false, flow: true, gore: true, fov: 66, diff: 'veteran', binds: {}, seen: {}, time: 'map', weather: 'auto', map: 'harbour', mech: 'vanguard', mode: 'siege', foe: 'mawler', name: '' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('deadweight') || '{}')); settings.name = String(settings.name || '').slice(0, 14); } catch (e) { }
 const saveSettings = () => { try { localStorage.setItem('deadweight', JSON.stringify(settings)); } catch (e) { } };
 const QUALITY = {

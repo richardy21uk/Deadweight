@@ -17,7 +17,7 @@ function goBack() { if (UI.view === 'setup' || UI.view === 'online') { if (!$('n
 // rebuild what stands behind the menu, keeping the menu itself on screen
 let sceneT = 0; function menuRebuild(why, wait = 40) { clearTimeout(sceneT); const s = UI.seq; if (why) { $('busy').textContent = why; $('busy').hidden = false; } sceneT = setTimeout(() => { if (s === UI.seq && G.state === 'menu') menuScene(); $('busy').hidden = true; }, wait); }
 function mechCard() {
-  const k = settings.mech, C = CHASSIS[k], f = save.fit[k]; $('mcN').textContent = C.name; $('mcR').textContent = C.role; $('mcD').textContent = C.desc; $('mcW').textContent = [SLOTS.gun[f.gun], SLOTS.left[f.left], SLOTS.sho[f.sho]].map(a => a?.[0]).filter(Boolean).join(', ');
+  const k = settings.mech, C = CHASSIS[k], f = save.fit[k]; $('mcN').textContent = C.name; $('mcR').textContent = C.role + (settings.test ? ', test mode' : ''); $('mcD').textContent = C.desc; $('mcW').textContent = [SLOTS.gun[f.gun], SLOTS.left[f.left], SLOTS.sho[f.sho]].map(a => a?.[0]).filter(Boolean).join(', ');
 }
 function mechStep(d) { settings.mech = MECHS[(MECHS.indexOf(settings.mech) + d + MECHS.length) % MECHS.length]; saveSettings(); S.beep(700, .05, .08); mechCard(); menuRebuild(''); sendMe(); }
 const fillSel = (id, o, key, fn) => { const e = $(id); e.innerHTML = Object.entries(o).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); e.value = settings[key]; e.onchange = () => fn(e.value); };

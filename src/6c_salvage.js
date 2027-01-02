@@ -5,10 +5,10 @@ const UPG = {
 }, UCOST = [60, 120, 200, 310, 450];
 const PAINTS = [['Factory', null, null, null, 0], ['Night watch', 0x15181c, 0x3a3f46, 0x2fb6c9, 0], ['Harbour red', 0x8c1d1a, 0xc9c5ba, 0x1c1c1e, 0], ['Desert', 0xa98a5a, 0x5e4c33, 0x2a2620, 120], ['Toxic', 0x2c3a1c, 0x14160f, 0xa8e020, 120], ['Arctic', 0xd5dbe0, 0x7d8b98, 0xe0641a, 120], ['Royal', 0x33205c, 0xb79a4a, 0xe8dcc0, 200], ['Corgi', 0xc87a35, 0xf2e8da, 0x2a1c14, 200]];
 const save = { salvage: 0, up: {}, paints: [0, 1, 2], best: 0, fit: {} };
-try { const d = JSON.parse(localStorage.getItem('dw_save') || '{}'); save.salvage = Math.max(0, +d.salvage || 0); for (const k in UPG) save.up[k] = clamp(Math.floor(+d.up?.[k] || 0), 0, 5); if (Array.isArray(d.paints)) save.paints = [...new Set([0, 1, 2, ...d.paints.filter(i => PAINTS[i])])]; } catch (e) { for (const k in UPG) save.up[k] ??= 0; }
-const keep = () => { try { localStorage.setItem('dw_save', JSON.stringify(save)); } catch (e) { } };
+for (const k in UPG) save.up[k] = 0;
+const keep = () => { try { localStorage.setItem(settings.test ? 'dw_test' : 'dw_save', JSON.stringify(save)); } catch (e) { } };
 const lvl = k => Net.on ? 0 : save.up[k] || 0, upg = k => (1 + lvl(k) * UPG[k][2]) * (Net.on ? 1 : RUN.m[k] || 1);      // online fights are always stock, so nobody buys a win
-let earned = 0; function earn(n) { n = Math.round(n * dif().pay); if (Net.on || G.state === 'menu' || settings.mode === 'free') return; save.salvage += n; earned += n; G.payT = 1.6; G.payN = (G.payT > 0 ? G.payN || 0 : 0) + n; keep(); }
+let earned = 0; function earn(n) { n = Math.round(n * dif().pay); if (Net.on || settings.test || G.state === 'menu' || settings.mode === 'free') return; save.salvage += n; earned += n; G.payT = 1.6; G.payN = (G.payT > 0 ? G.payN || 0 : 0) + n; keep(); }
 const paintOf = (sp, i) => { const p = PAINTS[i]; return p && p[1] !== null ? { ...sp, A: p[1], B: p[2], C: p[3] } : sp; };
 // arms: every machine's own gun is free on that machine, the rest are bought once and fit all three
 // name, what it does, price, group, [damage, range, rate, cool] out of five
@@ -27,9 +27,17 @@ const SHOS = {
   lbat: ['Twin beam turrets', 'Two heavy lasers track your target for two seconds. Both on one spot hit harder', 220, 'TWIN BEAMS', [5, 5, 2, 2], 8, 5], turret: ['Auto-turret', 'Finds its own target and hoses it while you do something else', 200, 'AUTO-TURRET', [3, 3, 2, 4], 9.5, 7]
 };
 const SLOTS = { gun: ARMS, left: LEFTS, sho: SHOS }, stockOf = (t, s) => s === 'gun' ? CHASSIS[t].gun : s === 'left' ? 'lance' : 'mis', MECHS = ['vanguard', 'bulwark', 'striker'];
-const ownIt = (t, s, k) => !SLOTS[s][k][2] || k === stockOf(t, s) || save.own.includes(k);
+const ownIt = (t, s, k) => settings.test || !SLOTS[s][k][2] || k === stockOf(t, s) || save.own.includes(k);
 // each machine keeps its own loadout. Saves from before that carried one for everybody
-{ let d = {}; try { d = JSON.parse(localStorage.getItem('dw_save') || '{}') || {}; } catch (e) { } save.own = Array.isArray(d.own) ? d.own.filter(k => ARMS[k] || LEFTS[k] || SHOS[k]) : []; for (const t of MECHS) { const f = d.fit?.[t] || { gun: d.gun, left: d.left, paint: d.paint }, o = save.fit[t] = {}; for (const s in SLOTS) o[s] = typeof f[s] === 'string' && Object.hasOwn(SLOTS[s], f[s]) && ownIt(t, s, f[s]) ? f[s] : stockOf(t, s); o.paint = PAINTS[f.paint] && save.paints.includes(+f.paint) ? +f.paint : 0; } }
+// test mode keeps a save of its own where everything is free, so nothing tried there touches what you have earned
+function loadSave() {
+  const get = k => { try { const d = JSON.parse(localStorage.getItem(k) || 'null'); return d && typeof d === 'object' ? d : null; } catch (e) { return null; } }, real = get('dw_save') || {}, test = settings.test, d = test && get('dw_test') || real, obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  save.salvage = Math.max(0, +real.salvage || 0); for (const k in UPG) save.up[k] = clamp(Math.floor(+d.up?.[k] || 0), 0, 5); save.paints = test ? PAINTS.map((p, i) => i) : [...new Set([0, 1, 2, ...(Array.isArray(d.paints) ? d.paints.filter(i => PAINTS[i]) : [])])]; save.own = Array.isArray(d.own) ? d.own.filter(k => ARMS[k] || LEFTS[k] || SHOS[k]) : [];
+  const fit = (t, f) => { const o = {}; for (const s in SLOTS) o[s] = typeof f?.[s] === 'string' && Object.hasOwn(SLOTS[s], f[s]) && ownIt(t, s, f[s]) ? f[s] : stockOf(t, s); o.paint = PAINTS[f?.paint] && save.paints.includes(+f.paint) ? +f.paint : 0; return o; };
+  save.sets = {}; for (const t of MECHS) { save.fit[t] = fit(t, d.fit?.[t] || { gun: d.gun, left: d.left, paint: d.paint }); const q = obj(d.sets)[t]; if (q && Array.isArray(q.s)) save.sets[t] = { at: clamp(Math.floor(+q.at || 0), 0, 2), s: q.s.slice(0, 3).map(f => fit(t, f)) }; }
+  save.runs = {}; for (const k in obj(real.runs)) { const r = real.runs[k]; if (Object.hasOwn(DIFF, k) && /^[SABCD]$/.test(r?.r)) save.runs[k] = { r: r.r, w: Math.floor(+r.w || 0) }; }
+}
+function setTest(on) { keep(); settings.test = on; saveSettings(); loadSave(); S.beep(on ? 980 : 520, .07, .1); HG.look = { ...save.fit[settings.mech] }; hgUnit(); hgHtml(); }
 const fitOf = t => (G.tryFit?.t === t ? G.tryFit : save.fit[t]) || { gun: CHASSIS[t].gun, left: 'lance', sho: 'mis', paint: 0 };      // tryFit: something you have not paid for, on the range only
 const specOf = t => { const f = fitOf(t); return { ...paintOf(CHASSIS[t], f.paint), gun: f.gun, left: f.left, sho: f.sho }; };
 function nearFoe(u) { let b = null, d = 420; for (const q of G.units) if (q !== u && !q.dead && !q.under && !q.gone) { const e = q.pos.distanceTo(u.pos); if (e < d && facing(u, q) > 0) { d = e; b = q; } } return b; }
