@@ -53,7 +53,7 @@ function jetMesh() {
 }
 function callJets(u, power = 1) {
   if (!u || u.dead || u.under || jets.length) return false; const a = Math.random() * TAU, d = V(Math.cos(a), 0, Math.sin(a)); for (let i = 0; i < 2; i++) { const g = jetMesh(), side = (i ? 1 : -1) * 15; scene.add(g); jets.push({ g, u, d, power, side, t: -i * .16, n: 0, h: 176 + i * 9 }); }
-  if (every('jetcall', 14)) say(pick(['Air wing is on the target. Keep it busy.', 'Jets inbound. Heads down.', 'Friendly air, coming in fast.']), true); return true;
+  if (every('jetcall', 14)) say('jets', true); return true;
 }
 function updateJets_(dt) {
   for (const j of jets) { j.t += dt; const s = -1100 + j.t * 330, c = j.u.pos, bank = Math.sin(clamp((s - 40) / 500, 0, 1) * Math.PI) * .9; if (!j.o || s < -260) j.o = V(c.x, 0, c.z); const g = j.g.position.set(j.o.x + j.d.x * s - j.d.z * j.side, j.h + Math.max(0, s - 60) * .22, j.o.z + j.d.z * s + j.d.x * j.side); j.g.rotation.set(.0, Math.atan2(-j.d.x, -j.d.z), 0, 'YXZ'); j.g.rotation.z = bank * (j.side > 0 ? -1 : 1); j.g.rotation.x = s > 60 ? .22 : 0; if (every('jt' + j.side, .02)) part(smokeP, V(g.x, g.y, g.z).addScaledVector(j.d, -9), V(), { life: 1.1, s: .8, grow: 2.6, a: .22, r: .8, g: .82, b: .86, drag: 1 }); part(glowP, V(g.x, g.y, g.z).addScaledVector(j.d, -10), V(), { life: .05, s: 2.6, a: .9, r: 3, g: 1.5, b: .5 });

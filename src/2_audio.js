@@ -90,12 +90,6 @@ const S = {
   charge(p) { tone(p, { type: 'sawtooth', f: 60, f2: 900, dur: 1, vol: .35, att: .5, lp: 2400 }); },
   thunder() { noise(null, { f: 500, f2: 40, dur: 4, vol: .9, brown: true, att: .08, rev: 1 }); }
 };
-let voiceT = 0;
-function say(txt, pri = false) {
-  caption(txt);
-  if (!settings.voice || !window.speechSynthesis || settings.sfx < 1) return; const n = performance.now(); if (!pri && n < voiceT) return; voiceT = n + 2600;
-  try { if (pri) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); const vs = speechSynthesis.getVoices(); u.voice = vs.find(v => /en-GB/.test(v.lang) && /female|hazel|sonia|libby/i.test(v.name)) || vs.find(v => /^en/.test(v.lang)) || null; u.rate = 1.05; u.pitch = .75; u.volume = settings.sfx / 100 * .9; speechSynthesis.speak(u); } catch (e) { }
-}
 // ---- score: slow war drums and low brass, intensity follows the fight
 const mus = { next: 0, beat: 0, heat: 0, sting: 0 };
 function music(dt) {

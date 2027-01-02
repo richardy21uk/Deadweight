@@ -1,4 +1,4 @@
-// ============================================================ BIGGER SOUND: struck steel, layered impacts, announcer
+// ============================================================ BIGGER SOUND: struck steel, layered impacts
 // ring a set of inharmonic partials like a struck girder; low sizes are huge plates, high ones are tools
 function modal(p, base, { n = 7, dur = 1.1, vol = .5, hard = 1, dist = false, rev = .6, delay = 0 } = {}) {
   if (!A.ctx || voices > 84) return; const c = A.ctx, t = c.currentTime + delay + (A.lag || 0), o = out(p, vol, rev, dist), R = [1, 1.51, 2.27, 2.94, 3.89, 5.13, 6.7, 8.2]; for (let i = 0; i < n; i++) { const s = c.createOscillator(), g = c.createGain(), f = base * R[i] * rnd(.985, 1.015), d = dur / (1 + i * .42) * rnd(.8, 1.15); s.frequency.setValueAtTime(f * 1.012, t); s.frequency.exponentialRampToValueAtTime(f, t + .05); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Math.pow(.74, i / hard) * .42, t + .002); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(g); g.connect(o); s.start(t); s.stop(t + d + .02); voices++; s.onended = () => voices--; }
@@ -20,10 +20,3 @@ Object.assign(S, {
   cash() { [880, 1320, 1760].forEach((f, i) => tone(null, { type: 'triangle', f, f2: f, dur: .22, vol: .1, delay: i * .06, rev: .2 })); },
   buy() { modal(null, 330, { n: 5, dur: .5, vol: .3 }); S.cash(); }
 });
-// announcer: recorded clips where they exist, the cockpit computer otherwise
-const LINES = { drop: 'Reactor online. All systems nominal.', warning: 'Warning. Heavy attack.', 'stay-down': 'Target destroyed.', 'mech-lost': 'Critical failure. Core lost.', 'kaiju-down': 'Kaiju down!', 'mech-down': 'Hostile mech destroyed!', 'wave-kaiju': 'Kaiju contact! Harbour side!', 'wave-mechs': 'Hostile mechs, dropping in!', 'wave-clear': 'Wave clear! Get yourself patched up!', apex: 'Category five! This is the big one!', victory: 'And the city stands! What a fight!', execution: 'Oh, that is brutal!', parry: 'Read him like a book!' };
-const VOICE = { buf: {} }, vNext = { t: 0 };
-async function loadVoice() { if (VOICE.done || !A.ctx) return; VOICE.done = true; for (const k in window.DW_VOICE || {}) try { const b = Uint8Array.from(atob(window.DW_VOICE[k]), c => c.charCodeAt(0)); VOICE.buf[k] = await A.ctx.decodeAudioData(b.buffer); } catch (e) { } }
-function voice(k, pri = true) {
-  if (!settings.voice) { if (LINES[k]) caption(LINES[k]); return; } const alt = (k === 'kaiju-down' || k === 'mech-down' || k === 'down') && !VOICE.buf[k] ? 'stay-down' : k, b = VOICE.buf[alt]; if (!b || !A.ctx) { if (LINES[k]) say(LINES[k], pri); return; } const t = A.ctx.currentTime; if (t < vNext.t) return; caption({ drop: 'Go, go, go!', warning: 'Look out!', 'stay-down': 'And stay down!', 'mech-lost': 'Oh no!' }[alt] || LINES[alt], b.duration + 1); vNext.t = t + b.duration + .4; const s = A.ctx.createBufferSource(), g = A.ctx.createGain(), r = A.ctx.createGain(); s.buffer = b; g.gain.value = .5; r.gain.value = .12; s.connect(g); g.connect(A.sfx); g.connect(r); r.connect(A.rev); s.start(); A.mus.gain.setTargetAtTime(settings.music / 100 * .22, t, .08); A.mus.gain.setTargetAtTime(settings.music / 100 * .5, t + b.duration, .4);
-}

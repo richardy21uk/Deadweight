@@ -23,7 +23,6 @@ const COND = {
 const TIMES_UI = { map: 'City default', day: 'Day', dusk: 'Sunset', night: 'Moonlit night', cycle: 'Day and night cycle' };
 const WEATHER_UI = { auto: 'Changing', clear: 'Clear', cloudy: 'Cloudy', showers: 'Showers', rain: 'Rain', storm: 'Thunderstorm', fog: 'Fog', snow: 'Snow', ash: 'Falling ash' };
 const FORECAST = { harbour: ['showers', 'storm', 'cloudy', 'clear', 'rain', 'storm'], meridian: ['clear', 'cloudy', 'showers', 'storm', 'clear'], vostra: ['ash', 'fog', 'snow', 'cloudy', 'ash'] };
-const FRONT = { clear: 'Skies clearing.', cloudy: 'Cloud building.', showers: 'Showers moving in.', rain: 'Heavy rain inbound.', storm: 'Storm front inbound. Watch the lightning.', fog: 'Fog rolling in. Lock range is dropping, for them too.', snow: 'Snow inbound. Watch your footing.', ash: 'Ashfall detected. Cooling will suffer.' };
 const col3 = (r, g, b) => new THREE.Color(r, g, b);
 const Wx = { rain: 0, snow: 0, ash: 0, wind: .3, push: 1, cov: .3, dk: 0, bolt: 0, wet: 0, lay: 0, dir: V(0, 1, 0), sd: V(0, 1, 0), md: V(0, 1, 0), lc: col3(1, 1, 1), fogC: col3(), top: col3(), hor: col3(), I: 1, H: 1, night: 0, seq: ['clear'], i: 0, hold: 60, t: 1, a: COND.clear, b: COND.clear, day: .3, off: V(), cl: new THREE.Vector2(), sunUp: 1, boltT: 6, boltD: V(0, .5, -1) };
 const TK = {}; for (const k in TIME) { const T = TIME[k], o = TK[k] = { ...T }; for (const c of ['top', 'hor', 'fog', 'oTop', 'oHor', 'oFog', 'c', 'hs', 'hg']) o[c] = new THREE.Color(T[c]); }
@@ -79,7 +78,7 @@ function timeNow() {   // colours, plus where the sun and moon are
 function updateSky(dt) {
   if (!city.map) return; weatherRules(); const M = city.map, c = G.cam, u = skyMat.uniforms, play = G.state === 'play';
   if (Wx.mode === 'cycle' && play) Wx.day = (Wx.day + dt / 540) % 1;
-  if (play && Wx.seq.length > 1) { Wx.hold -= dt; if (Wx.hold < 0) { Wx.i = (Wx.i + 1) % Wx.seq.length; Wx.hold = rnd(70, 110); setCond(Wx.seq[Wx.i]); if (!G.player?.dead) say(FRONT[Wx.name]); } }
+  if (play && Wx.seq.length > 1) { Wx.hold -= dt; if (Wx.hold < 0) { Wx.i = (Wx.i + 1) % Wx.seq.length; Wx.hold = rnd(70, 110); setCond(Wx.seq[Wx.i]); if (!G.player?.dead) say(Wx.name === 'clear' ? 'clearsky' : Wx.name); } }
   Wx.t = Math.min(1, Wx.t + dt / 18); const k = smooth(Wx.t), A = Wx.a, B = Wx.b; for (const q of ['cov', 'dk', 'rain', 'snow', 'ash', 'mist', 'bolt']) Wx[q] = lerp(A[q], B[q], k); Wx.fogK = lerp(A.fog, B.fog, k); Wx.sunK = lerp(A.sun, B.sun, k); Wx.wind0 = lerp(A.wind, B.wind, k);
   const gt = U.uTime.value; Wx.wind = Wx.wind0 * (.75 + .3 * Math.sin(gt * .37) + .25 * Math.sin(gt * .93 + 1)); Wx.push = .4 + Wx.wind * 2.4; U.uWindV.value = Wx.wind;
   { const t = wxTarget(Wx); t.wet = Math.max(t.wet, Wx.base * .55); Wx.wet += clamp(t.wet - Wx.wet, -.008 * dt, .05 * dt); Wx.lay += clamp(t.lay - Wx.lay, -.02 * dt, .022 * dt); }
@@ -105,7 +104,7 @@ function boltAt() {
   if (Net.on) return false; const L = G.units.filter(u => !u.dead && !u.under && (u.fly || u.perch || (!u.grounded && u.pos.y > 26) || Math.random() < .05)); if (!L.length || Math.random() < .35) return false; const u = pick(L), at = u.bone('head', 0, 6, 0), c = G.cam.position; zap(V(at.x + rnd(-90, 90), 520, at.z + rnd(-90, 90)), at, { w: .7, col: [3.4, 4.2, 6.5], dur: .34, jag: .16, n: 6, forks: 7 }); for (let i = 0; i < 3; i++) zap(at, u.bone(pick(['laL', 'laR', 'hip']), 0, -8, 0), { w: .16, dur: .4 }); U.uFlash.value = settings.flashes ? 1.3 : .2; Wx.boltD.set(at.x - c.x, 400, at.z - c.z).normalize(); lightAt(at, 0xbfd4ff, 12000, .4, 320); sparks(at, 40, [2.4, 3, 5], 60); setTimeout(() => G.state === 'play' && S.thunder(at.distanceTo(c)), 60);
   if (u === G.player) { u.emp = 3.2; u.heat = Math.min(96, u.heat + 14); G.core = Math.min(1, (G.core || 0) + .35); addTrauma(.5); cockSparks(20); feed('LIGHTNING STRIKE: SYSTEMS DOWN, CORE CHARGED', true); } else { u.stag = Math.max(u.stag, 2); if (u === G.target || at.distanceTo(c) < 300) feed(u.name + ' STRUCK BY LIGHTNING', true); } empNear(at, 80, 1.6, u); return true;
 }
-function empNear(at, r, t, skip) { const p = G.player; for (const u of G.units) if (u !== skip && !u.dead && !u.under && Math.hypot(u.pos.x - at.x, u.pos.z - at.z) < r) { if (u === p) { u.emp = Math.max(u.emp || 0, t); cockSparks(8); say('Electrical surge.', true); } else if (!u.isK && !u.remote) u.stag = Math.max(u.stag, 1.1); } }
+function empNear(at, r, t, skip) { const p = G.player; for (const u of G.units) if (u !== skip && !u.dead && !u.under && Math.hypot(u.pos.x - at.x, u.pos.z - at.z) < r) { if (u === p) { u.emp = Math.max(u.emp || 0, t); cockSparks(8); say('surge', true); } else if (!u.isK && !u.remote) u.stag = Math.max(u.stag, 1.1); } }
 // lightning: somewhere over the city, or onto the tallest thing nearby
 function strike(near) {
   const c = G.cam.position, fw = V(0, 0, -1).applyQuaternion(G.cam.quaternion), az = Math.atan2(fw.x, -fw.z) + rnd(-1.1, 1.1) * (Math.random() < .75 ? .75 : 2.4); let D = rnd(650, 2100), x, z, y = -4;
